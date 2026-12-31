@@ -1,0 +1,23 @@
+[
+  {
+    "vehicle": "C003",
+    "file": "assets/scans/rekord.spz",
+    "far": "assets/scans/rekord-far.spz",
+    "date": "2025-09-15",
+    "length": 4.59,
+    "wide": 1.73,
+    "seen": [-189.6, 13.9],
+    "credit": {
+      "by": "Artyom Svetlov",
+      "lic": "CC BY 4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "page": "https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm"
+    },
+    "shots": [
+      { "file": "assets/scans/rekord-1.webp", "w": 1600, "h": 1200, "t": "Front passenger seat" },
+      { "file": "assets/scans/rekord-2.webp", "w": 1600, "h": 1200, "t": "Dashboard and bonnet" },
+      { "file": "assets/scans/rekord-3.webp", "w": 1600, "h": 1200, "t": "Crack above the right rear wheel" },
+      { "file": "assets/scans/rekord-4.webp", "w": 1600, "h": 1200, "t": "Flaking paint on the roof" }
+    ]
+  }
+]

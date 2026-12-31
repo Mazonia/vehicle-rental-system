@@ -19,6 +19,10 @@ The models come from Sketchfab under [CC BY 4.0](https://creativecommons.org/lic
 
 Vehicle names and badges belong to their makers. This project has no link with them.
 
+## Scan
+
+`scans/rekord.spz`, its lighter copy `scans/rekord-far.spz`, the close-ups `scans/rekord-1.webp` to `rekord-4.webp` and the pictures `shots/rekord.webp` and `shots/rekord-s.webp` are made from the film [Opel Rekord, Novaya Basmannaya street 21 s1, Moscow](https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm) by Artyom Svetlov, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the film was turned into a 3D scan with `scan/make.py`, the street was cut away, the number plates were replaced by blank ones, and the close-ups were cropped. Its year and price in the demo are sample data.
+
 ## Car park
 
 `place/` is made from [Rooftop Day](https://polyhaven.com/a/rooftop_day) by Greg Zaal, Poly Haven, CC0. A few objects were painted out so that the viewer can move through the photograph. `place/ground.webp` is the grain of [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), Poly Haven, CC0.
