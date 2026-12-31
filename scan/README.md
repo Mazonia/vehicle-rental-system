@@ -40,7 +40,7 @@ To film with a phone, start it with `python serve.py --lan`. The window then als
 
 Separate pictures work too: 60 to 200, each showing about half of what the last one showed.
 
-Before you publish a scan, look at the number plate and at anything personal left on the seats.
+Before you publish a scan, look at anything personal left on the seats. A scan made through the page shows the number plate as it is; to blank it, use `--hide` as described below.
 
 ## Without the page
 
@@ -68,7 +68,7 @@ To show a scan on the public page, copy the `.spz` file into `assets/scans` and 
 
 A side that was not filmed is not made up. The page stops the walk there and says so.
 
-On the laptop it was written on, a scan takes about an hour and a quarter: ten minutes for the positions, half an hour for the cutting and half an hour for the training. The page shows how far it is.
+On the laptop it was written on, a film of 246 MB took 57 minutes from sending to finished scan: 15 for the positions, 18 for the cutting and 24 for the training. The page shows how far it is.
 
 Glass, chrome and black paint are the weak spots, because they show reflections that move as you walk. Parts nobody filmed, such as the underside and the roof of a tall van, stay empty or blurred.
 
