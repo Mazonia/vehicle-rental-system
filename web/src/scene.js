@@ -1,0 +1,285 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { LOOKS } from './looks.js';
+
+// The roof is a photograph taken from an empty bay, 1.15 m above the ground.
+// TURN brings the bay in line with the vehicle, which always faces +z.
+const HEIGHT = 1.15, TURN = THREE.MathUtils.degToRad(180 + 121.5);
+const ROOF = [[-22.66, 1.49], [-18.25, 1.56], [-11.47, 2.63], [-8.08, 3.4], [-5.79, 3.85], [-4.26, 4.1], [-2.2, 4.81], [-0.72, 5.12], [0.42, 5.61], [1.35, 5.92], [2.54, 6.17], [4.17, 6.44], [5.92, 6.32], [7.64, 6.07], [10.24, 5.69], [13.39, 5.11], [16.67, 4.43]]; // [metres along the front, height of the eaves]
+const BAY = new THREE.Vector3(0.05, 0, 0.1);
+
+export async function createStage(canvas, { base = '', small = false, onFrame } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 500);
+
+  const texLoader = new THREE.TextureLoader();
+  const [sky, planter, parked, hdr] = await Promise.all([
+    texLoader.loadAsync(`${base}place/roof-${small ? 4096 : 8192}.webp`),
+    texLoader.loadAsync(`${base}place/planter.webp`), texLoader.loadAsync(`${base}place/car.webp`),
+    new HDRLoader().setDataType(THREE.FloatType).loadAsync(`${base}place/roof.hdr`),
+  ]);
+  const { sun, power, colour } = takeSun(hdr);
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = pm.fromEquirectangular(hdr).texture; hdr.dispose(); pm.dispose();
+  scene.environment = env;
+  scene.environmentRotation.y = TURN;
+
+  sky.colorSpace = THREE.SRGBColorSpace; sky.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  sky.generateMipmaps = true; sky.minFilter = THREE.LinearMipmapLinearFilter;
+  const roof = groundedPhoto(sky, HEIGHT, 26);
+  roof.rotation.y = TURN; roof.position.copy(BAY);
+  for (const t of [planter, parked]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
+  const pot = cutOut(planter, 1084, 1160, 488, 594, 590); pot.geometry.computeBoundingBox(); pot.geometry.boundingBox.getCenter(pot.position); pot.geometry.translate(-pot.position.x, 0, -pot.position.z); pot.position.y = 0;
+  const potFace = Math.atan2(-pot.position.x, -pot.position.z), eye = new THREE.Vector3();
+  roof.add(pot, cutOut(parked, 1400, 1546, 482, 546, 541));
+  scene.add(roof);
+
+  const light = new THREE.DirectionalLight(colour, power);
+  sun.applyAxisAngle(new THREE.Vector3(0, 1, 0), TURN);
+  light.position.copy(sun).multiplyScalar(12); light.castShadow = true;
+  light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.012; light.shadow.radius = 2.5;
+  Object.assign(light.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 24 });
+  scene.add(light);
+
+  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const cache = new Map();
+  function load(id) {
+    if (!cache.has(id)) cache.set(id, (async () => {
+      const [g, sh] = await Promise.all([gltf.loadAsync(`${base}vehicles/${id}.glb`), texLoader.loadAsync(`${base}vehicles/${id}-shadow.webp`)]);
+      const group = new THREE.Group(); group.name = id;
+      dress(g.scene, LOOKS[id] || {}); group.add(g.scene);
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ color: 0x0b0a08, alphaMap: sh, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.93 }));
+      shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004; shadow.renderOrder = -1; group.add(shadow);
+      group.userData.box = new THREE.Box3().setFromObject(g.scene); group.userData.body = g.scene;
+      return group;
+    })());
+    return cache.get(id);
+  }
+
+  let current = null;
+  let wanted = null;
+  async function show(id) {
+    wanted = id; const g = await load(id);
+    if (wanted !== id) return null;
+    if (current) scene.remove(current);
+    current = g; scene.add(g); api.dirty = true;
+    return g;
+  }
+
+  // yaw 0 looks at the nose; the eye stays at walking height.
+  const view = { yaw: 0.62, eye: 1.55, zoom: 1 };
+  const goal = { yaw: 0.62, eye: 1.55, zoom: 1 };
+  const signs = new THREE.Group(); scene.add(signs);
+  const api = { THREE, renderer, scene, camera, view, goal, show, load, dirty: true, get current() { return current; }, resize, draw, step, pick, project, setSigns, get size() { return [W, H]; } };
+  let W = 0, H = 0, spec = { length: 4.4, wide: 1.8, height: 1.5 };
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    if (r.width === W && r.height === H && renderer.getPixelRatio() === dpr) return;
+    W = r.width; H = r.height; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); api.dirty = true;
+  }
+  // Far enough back for the vehicle to fill about two thirds of the picture from any side.
+  function place() {
+    const s = Math.abs(Math.sin(view.yaw)), c = Math.abs(Math.cos(view.yaw)), aspect = W / H;
+    camera.aspect = aspect; camera.fov = aspect < 1 ? 40 : 32;
+    const th = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), L = Math.max(spec.length, 2.6);
+    const across = (s * L + c * spec.wide * 1.25) / 2, deep = (c * L + s * spec.wide) / 2;
+    const d = Math.max(across / (th * aspect * 0.74), (spec.height + (spec.length < 2.6 ? 0.45 : 0.9)) / (th * 1.55), 3) + deep * 0.9;
+    const dist = d / view.zoom, aim = Math.min(spec.height * 0.42, 0.95);
+    camera.position.set(Math.sin(view.yaw) * dist, view.eye, Math.cos(view.yaw) * dist);
+    camera.lookAt(0, aim - (aspect < 1 ? 0.1 : 0.05) * dist * th, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  }
+  // Ease towards the goal; returns true while something still moves.
+  function step(dt) {
+    let moving = false; const k = 1 - Math.exp(-dt * 6);
+    for (const n of ['yaw', 'eye', 'zoom']) { const d = goal[n] - view[n]; if (Math.abs(d) > 0.0004) { view[n] += d * k; moving = true; } else view[n] = goal[n]; }
+    return moving;
+  }
+  // The planter is a cut-out: turn it towards the viewer, and leave it out once the viewer has walked past it.
+  function draw() { place(); roof.worldToLocal(eye.copy(camera.position)); let q = Math.atan2(eye.x - pot.position.x, eye.z - pot.position.z) - potFace; q = Math.atan2(Math.sin(q), Math.cos(q)); pot.visible = Math.abs(q) < 1.25; pot.rotation.y = Math.max(-0.85, Math.min(0.85, q)); renderer.render(scene, camera); api.dirty = false; if (onFrame) onFrame(api); }
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
+  function pick(px, py) {
+    if (!current) return null;
+    ray.setFromCamera(v2.set(px / W * 2 - 1, 1 - py / H * 2), camera);
+    const hit = ray.intersectObject(current.userData.body, true)[0]; if (!hit) return null;
+    const n = hit.normal ? hit.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
+    if (n.dot(ray.ray.direction) > 0) n.negate();
+    return { p: hit.point.toArray(), n: n.toArray() };
+  }
+  function project(p, n) {
+    v3.set(...p); const facing = n ? v3.clone().sub(camera.position).normalize().dot(new THREE.Vector3(...n)) < 0.12 : true;
+    v3.project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H, on: facing && v3.z < 1 };
+  }
+  // Facts painted on the concrete, one side of the bay each.
+  function setSigns(vehicle, words) {
+    spec = vehicle;
+    for (const m of [...signs.children]) { signs.remove(m); m.material.alphaMap.dispose(); m.material.dispose(); m.geometry.dispose(); }
+    const L = vehicle.length / 2, W2 = Math.max(vehicle.wide / 2 + 0.75, 1.62);
+    const add = (yaw, near, w, h, lines, rule) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0xe4e1d3, alphaMap: roadPaint(lines, w, h, rule), transparent: true, depthWrite: false, toneMapped: false, opacity: 0.9 }));
+      m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, yaw, 0); const r = near + h / 2;
+      m.position.set(Math.sin(yaw) * r, 0.003, Math.cos(yaw) * r); m.renderOrder = -1.2; signs.add(m);
+    };
+    add(0, Math.max(L + 0.5, 3.1), 2.25, 0.66, words.front);
+    add(Math.PI / 2, W2, vehicle.length, 0.95, words.left, true);
+    add(Math.PI, L + 0.5, 3.4, 0.62, words.back);
+    add(-Math.PI / 2, W2, Math.max(vehicle.length, 3.4), 0.95, words.right);
+    api.dirty = true;
+  }
+  return api;
+}
+
+let grain = null;
+function roadPaint(lines, w, h, rule) {
+  const px = 300, c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px);
+  const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  let y = 0; const avail = c.height - (rule ? 70 : 10), each = avail / lines.length;
+  lines.forEach((t, i) => {
+    let size = Math.min(each * 1.12, 300); g.font = `800 ${size}px Overpass, sans-serif`;
+    const wide = g.measureText(t).width; if (wide > c.width * 0.96) { size *= c.width * 0.96 / wide; g.font = `800 ${size}px Overpass, sans-serif`; }
+    y = (rule ? 70 : 0) + each * i + each / 2 + size * 0.34; g.fillText(t, c.width / 2, y);
+  });
+  if (rule) { g.fillRect(6, 24, c.width - 12, 13); g.fillRect(6, 2, 13, 57); g.fillRect(c.width - 19, 2, 13, 57); }
+  if (!grain) {
+    grain = document.createElement('canvas'); grain.width = grain.height = 512; const q = grain.getContext('2d'), d = q.createImageData(512, 512);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const coarse = Array.from({ length: 33 * 33 }, rnd), at = (x, yy) => { const i = Math.floor(x), j = Math.floor(yy), fx = x - i, fy = yy - j, k = (a, b) => coarse[(b % 32) * 33 + (a % 32)]; return (k(i, j) * (1 - fx) + k(i + 1, j) * fx) * (1 - fy) + (k(i, j + 1) * (1 - fx) + k(i + 1, j + 1) * fx) * fy; };
+    for (let i = 0; i < 512 * 512; i++) { const x = i % 512, yy = Math.floor(i / 512), big = at(x / 16, yy / 16) * 0.6 + at(x / 5.1, yy / 5.1) * 0.4, f = rnd(), v = big < 0.3 ? 0.35 + f * 0.4 : 0.82 + f * 0.18; d.data.set([v * 255, v * 255, v * 255, 255], i * 4); }
+    q.putImageData(d, 0, 0);
+  }
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(grain, 'repeat'); g.fillRect(0, 0, c.width, c.height);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 16; return t;
+}
+
+// Lift the sun out of the sky so it can cast real shadows across the bodywork.
+function takeSun(tex) {
+  const { data, width: w, height: h } = tex.image, LIMIT = 6;
+  const dir = new THREE.Vector3(), rgb = [0, 0, 0]; let sum = 0;
+  for (let y = 0; y < h; y++) {
+    const el = (0.5 - (y + 0.5) / h) * Math.PI, sa = (2 * Math.PI / w) * (Math.PI / h) * Math.cos(el);
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, m = Math.max(data[i], data[i + 1], data[i + 2]);
+      if (m <= LIMIT) continue;
+      const k = 1 - LIMIT / m, az = ((x + 0.5) / w - 0.5) * 2 * Math.PI, e = m * k * sa; sum += e;
+      dir.x += Math.cos(az) * Math.cos(el) * e; dir.z += Math.sin(az) * Math.cos(el) * e; dir.y += Math.sin(el) * e;
+      for (let c = 0; c < 3; c++) { rgb[c] += data[i + c] * k * sa; data[i + c] *= 1 - k; }
+    }
+  }
+  const p = Math.max(...rgb);
+  return { sun: dir.normalize(), power: p, colour: new THREE.Color(rgb[0] / p, rgb[1] / p, rgb[2] / p) };
+}
+
+const GRADE = 'float y = dot(col, vec3(.2126, .7152, .0722)); col = mix(vec3(y), col, 1.16) * vec3(1.47, 1.5, 1.62); col = col * (1. + col * .12) / (1. + col * .28);';
+// A point on the photograph (2000 x 1000 grid) where something meets the ground, as metres from the photographer.
+const roofPoint = (x, y) => { const d = HEIGHT / Math.tan((y / 1000 - 0.5) * Math.PI), a = (x / 2000 - 0.5) * 2 * Math.PI; return [d * Math.cos(a), d * Math.sin(a)]; };
+function cutOut(map, x0, x1, y0, y1, ground) {
+  const d = HEIGHT / Math.tan((ground / 1000 - 0.5) * Math.PI), ht = (y) => HEIGHT + d * Math.tan((0.5 - y / 1000) * Math.PI);
+  const a = roofPoint(x0, ground), b = roofPoint(x1, ground), top = ht(y0), low = ht(y1), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([a[0], low, a[1], b[0], low, b[1], b[0], top, b[1], a[0], top, a[1]], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.FrontSide, depthWrite: false, uniforms: { map: { value: map } },
+    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 u; uniform sampler2D map; void main(){ vec4 t = texture2D(map, u); vec3 col = t.rgb; ${GRADE} gl_FragColor = vec4(max(col, 0.), t.a);
+      #include <colorspace_fragment>
+    }` });
+  const m = new THREE.Mesh(g, mat); m.renderOrder = -1.5; return m;
+}
+// The photograph laid out as floor, sky and a few upright planes (building, planters, a parked car),
+// so things stand up and shift against each other as the camera moves. Points are read off the photograph
+// as (x, y) on a 2000 x 1000 grid, y being where the thing meets the ground.
+function groundedPhoto(map, h, radius) {
+  const at = roofPoint;
+  const M = at(650, 580), along = THREE.MathUtils.degToRad(31.5);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: {
+      map: { value: map }, h: { value: h }, r: { value: radius }, cam: { value: new THREE.Vector3() },
+      wall: { value: new THREE.Vector4(M[0], M[1], Math.cos(along), Math.sin(along)) },
+      roof: { value: ROOF.map((p) => new THREE.Vector2(...p)) },
+    },
+    vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 p; uniform sampler2D map; uniform float h, r; uniform vec3 cam; uniform vec4 wall; uniform vec2 roof[${ROOF.length}];
+      float roofAt(float k){ for (int i = 1; i < ${ROOF.length}; i++) if (k < roof[i].x) return mix(roof[i-1].y, roof[i].y, clamp((k - roof[i-1].x) / (roof[i].x - roof[i-1].x), 0., 1.)); return 0.; }
+      void main(){
+        vec3 d = normalize(p - cam), q; float best = 1e9;
+        // sky dome, then floor
+        float b = dot(cam, d), c = dot(cam, cam) - r * r; q = cam + d * (-b + sqrt(b * b - c)); q.y -= h; if (d.y < 0.) q.y = max(q.y, -h);
+        float t = d.y < 0. ? -cam.y / d.y : 1e9; vec3 g = cam + d * t;
+        vec2 wn = vec2(-wall.w, wall.z); float side = dot(-wall.xy, wn); wn *= sign(side);
+        float camIn = dot(cam.xz - wall.xy, wn);
+        if (t < 1e8 && length(g.xz) < r) {
+          best = t; float gi = dot(g.xz - wall.xy, wn) - .55;
+          if (camIn < 0. && gi < 0.) g.xz -= 2. * gi * wn;                // floor under the building: more of the same concrete
+          q = vec3(g.x, -h, g.z);
+        }
+        float den = dot(d.xz, wn);
+        if (den < 0. && camIn > 0.) {
+          t = -camIn / den; vec3 w = cam + d * t; float k = dot(w.xz - wall.xy, wall.zw);
+          if (t < best + .001 && w.y >= 0. && k > roof[0].x && w.y < roofAt(k)) { best = t; q = w - vec3(0., h, 0.); }
+        }
+        q = normalize(q);
+        vec2 uv = vec2(atan(q.z, q.x) / 6.2831853 + .5, asin(clamp(q.y, -1., 1.)) / 3.14159265 + .5);
+        vec2 dx = dFdx(uv), dy = dFdy(uv); dx.x -= floor(dx.x + .5); dy.x -= floor(dy.x + .5);
+        float lim = .004; dx = clamp(dx, -lim, lim); dy = clamp(dy, -lim, lim);
+        vec3 col = textureGrad(map, uv, dx, dy).rgb;
+        ${GRADE}
+        gl_FragColor = vec4(max(col, 0.), 1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(200, 48, 24), mat);
+  m.renderOrder = -2; m.frustumCulled = false;
+  const inv = new THREE.Matrix4();
+  m.onBeforeRender = (r, s, c) => { mat.uniforms.cam.value.setFromMatrixPosition(c.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()); mat.uniformsNeedUpdate = true; };
+  return m;
+}
+
+function dress(root, looks) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.material, look = looks[src.name] || looks['*'] || null;
+    const mat = new THREE.MeshPhysicalMaterial();
+    THREE.MeshStandardMaterial.prototype.copy.call(mat, src);
+    mat.vertexColors = false; mat.name = src.name; mat.envMapIntensity = 2.1;
+    if (look) for (const [k, v] of Object.entries(look)) {
+      if (k === 'color' || k === 'emissive' || k === 'attenuationColor') mat[k].set(v); else mat[k] = v;
+    }
+    const clear = mat.transparent || mat.opacity < 1;
+    if (clear) { mat.depthWrite = false; o.renderOrder = 2; }
+    o.castShadow = !clear; o.receiveShadow = true;
+    if (clear) glass(mat); else if (o.geometry.attributes.color) occlude(mat);
+    o.material = mat;
+  });
+}
+// Glass keeps its full reflections however clear it is.
+function glass(mat) {
+  Object.assign(mat, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true });
+  mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+      outgoingLight = totalDiffuse * diffuseColor.a + totalSpecular;
+      #ifdef USE_CLEARCOAT
+        outgoingLight += (clearcoatSpecularDirect + clearcoatSpecularIndirect) * material.clearcoat;
+      #endif
+      gl_FragColor = vec4(outgoingLight + totalEmissiveRadiance * diffuseColor.a, diffuseColor.a);`); };
+  mat.customProgramCacheKey = () => 'glass';
+}
+// Baked shading per vertex dims both soft light and reflections.
+function occlude(mat) {
+  mat.customProgramCacheKey = () => 'shaded';
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; varying float vAO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = color.r;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAO;').replace('#include <aomap_fragment>', `
+      float ao_ = clamp(vAO, 0., 1.); reflectedLight.indirectDiffuse *= ao_;
+      float so_ = smoothstep(.0, .75, ao_); reflectedLight.indirectSpecular *= so_;
+      #ifdef USE_CLEARCOAT
+        clearcoatSpecularIndirect *= so_;
+      #endif`);
+  };
+}

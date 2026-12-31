@@ -1,28 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ApexDrive | Vehicle rental and fleet management system demo</title>
-    <meta name="description" content="ApexDrive is a vehicle rental and fleet management demo. Browse cars, trucks and motorcycles with daily rates, reserve a vehicle with collision cover or GPS add-ons, see the estimated total and track loyalty points." />
-    <link rel="canonical" href="https://mazonia.github.io/vehicle-rental-system/" />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="ApexDrive" />
-    <meta property="og:locale" content="en_GB" />
-    <meta property="og:url" content="https://mazonia.github.io/vehicle-rental-system/" />
-    <meta property="og:title" content="ApexDrive | Vehicle rental and fleet management system demo" />
-    <meta property="og:description" content="ApexDrive is a vehicle rental and fleet management demo. Browse cars, trucks and motorcycles with daily rates, reserve a vehicle with collision cover or GPS add-ons, see the estimated total and track loyalty points." />
-    <meta property="og:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="ApexDrive fleet page listing rental vehicles" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="ApexDrive | Vehicle rental and fleet management system demo" />
-    <meta name="twitter:description" content="ApexDrive is a vehicle rental and fleet management demo. Browse cars, trucks and motorcycles with daily rates, reserve a vehicle with collision cover or GPS add-ons, see the estimated total and track loyalty points." />
-    <meta name="twitter:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg" />
-    <link rel="sitemap" type="application/xml" href="https://mazonia.github.io/vehicle-rental-system/sitemap.xml" />
-    <script type="application/ld+json">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZUCiJf9hs6lAgSVSDOsL+KNmuA+w/1QW7rX8WfTsj5Y='; style-src 'self' 'sha256-wFRceYJ+ns3ZGDDQkZCJ8wcvGzp2g5fGbyQvGJyEhDU=' 'sha256-93IkQUZb9QcPX+rnARvdwZ0g8hOGWoHWtVegbJsd7m4='; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'self'">
+<title>ApexDrive | Rent a car, truck or motorcycle after walking round it</title>
+<meta name="description" content="ApexDrive is a vehicle rental demo. Walk round eight vehicles in a real rooftop car park, see the price for your dates, note scratches before you take the keys, and run the fleet from the desk.">
+<link rel="canonical" href="https://mazonia.github.io/vehicle-rental-system/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ApexDrive">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://mazonia.github.io/vehicle-rental-system/">
+<meta property="og:title" content="ApexDrive | Walk round it before you rent it">
+<meta property="og:description" content="A vehicle rental demo: eight vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
+<meta property="og:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A silver saloon parked between painted lines on a rooftop car park">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ApexDrive | Walk round it before you rent it">
+<meta name="twitter:description" content="A vehicle rental demo: eight vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
+<meta name="twitter:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
+<link rel="sitemap" type="application/xml" href="https://mazonia.github.io/vehicle-rental-system/sitemap.xml">
+<script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
@@ -32,729 +35,87 @@
   "applicationCategory": "BusinessApplication",
   "applicationSubCategory": "Vehicle rental and fleet management",
   "operatingSystem": "Any, in a web browser",
-  "description": "ApexDrive is a vehicle rental and fleet management demo: browse cars, trucks and motorcycles with daily rates, reserve a vehicle with add-on cover, and see the estimated total and loyalty points.",
+  "description": "A vehicle rental demo: walk round cars, trucks and motorcycles in a rooftop car park, see the price for your dates, mark the condition of the bodywork, and manage bookings from a desk.",
   "featureList": [
-    "Fleet filtered by cars, trucks and SUVs, and motorcycles",
-    "Daily rates, seats and transmission for each vehicle",
-    "Reservations with collision cover and GPS add-ons",
-    "Estimated total and loyalty points",
-    "Customer management"
+    "Eight vehicles to walk round from every side",
+    "Price by date with long-rental, truck and member rules",
+    "Condition sheet marked on the vehicle at pick-up and return",
+    "Three-week calendar, day rates and customers"
   ],
-  "creator": {
-    "@type": "Person",
-    "name": "Mazonia",
-    "url": "https://github.com/Mazonia"
-  }
+  "creator": { "@type": "Person", "name": "Mazonia", "url": "https://github.com/Mazonia" }
 }
-    </script>
+</script>
 </head>
 <body>
 <!-- boot: loading screen -->
-<style>#boot{--p:0;position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;contain:layout paint style;margin:0;padding:0;box-sizing:border-box;text-align:center;line-height:1.3;user-select:none;-webkit-user-select:none;animation:bt-failsafe 0s 40s forwards}#boot *{box-sizing:border-box}#boot svg{display:block;max-width:none;overflow:visible}#boot .art{animation:bt-in .5s .05s ease-out backwards}#boot.fast.done{opacity:0;transition:opacity .22s}#boot.done{pointer-events:none}@keyframes bt-in{from{opacity:0}}@keyframes bt-failsafe{to{visibility:hidden;pointer-events:none}}@media print{#boot{display:none!important}}@media (prefers-reduced-motion:reduce){#boot *{animation-duration:0s!important;animation-iteration-count:1!important}#boot.done{opacity:0;transition:opacity .3s}}#boot{background:#0b1220;color:#cbd5e1;font-family:'Inter',system-ui,sans-serif}#boot .stage{display:flex;flex-direction:column;align-items:center;padding:24px}#boot .stage svg{width:min(80vw,440px);height:auto}#boot .d{fill:none;stroke:currentColor;stroke-width:var(--w,1.7);stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2;--t:clamp(0,(var(--p) - var(--a,0))/(var(--b,1) - var(--a,0)),1);stroke-dashoffset:calc(1 - var(--t));opacity:clamp(0,calc(var(--t)*40),1)}#boot .c{color:#3b82f6}#boot .f{fill:currentColor;stroke:none}#boot .t{margin-top:20px}#boot b{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em}#boot span{display:block;margin-top:5px;font-size:13.5px;opacity:.72}#boot .bar{display:block;width:150px;height:2px;margin:16px auto 0;border-radius:2px;background:linear-gradient(#3b82f6,#3b82f6) 0 0/calc(var(--p)*100%) 100% no-repeat,color-mix(in srgb,#cbd5e1 16%,transparent)}#boot.done:not(.fast){opacity:0;transition:opacity .5s ease .5s}#boot.done:not(.fast) .t{opacity:0;transition:opacity .3s}#boot .ln{transform-box:view-box;transform-origin:200px 92px;animation:bt-lane 1.3s cubic-bezier(.6,0,1,1) infinite;opacity:clamp(0,calc((var(--p) - .35)*5),1)}#boot .ln:nth-of-type(2){animation-delay:-.43s}#boot .ln:nth-of-type(3){animation-delay:-.86s}@keyframes bt-lane{0%{transform:scale(.05)}100%{transform:scale(1.25)}}</style>
-<div id="boot" role="status" aria-label="Loading ApexDrive" data-k="apexdrive" data-exit="1000" data-min="1900"><div class="stage"><svg class="art" viewBox="0 0 400 240" aria-hidden="true"><path d="M20 92H380" class="d" pathLength="1" style="--a:0;--b:0.18"/><path d="M20 92L70 70L104 84L150 60L196 88L240 66L292 82L336 68L380 80" class="d" pathLength="1" style="--a:0.15;--b:0.45"/><path d="M196 92L132 212M204 92L268 212" class="d" pathLength="1" style="--a:0.05;--b:0.38;--w:2"/><g><path class="ln" d="M200 186V206" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path class="ln" d="M200 186V206" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path class="ln" d="M200 186V206" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g></svg><div class="t art"><b>ApexDrive</b><span data-say="Starting the engine|Checking the mirrors|Pulling out|Ready to drive">Starting the engine</span><i class="bar" aria-hidden="true"></i></div></div></div>
+<style>#boot{--p:0;position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;contain:layout paint style;margin:0;padding:0;box-sizing:border-box;text-align:center;line-height:1.3;user-select:none;-webkit-user-select:none;animation:bt-failsafe 0s 40s forwards}#boot *{box-sizing:border-box}#boot svg{display:block;max-width:none;overflow:visible}#boot .art{animation:bt-in .5s .05s ease-out backwards}#boot.fast.done{opacity:0;transition:opacity .22s}#boot.done{pointer-events:none}@keyframes bt-in{from{opacity:0}}@keyframes bt-failsafe{to{visibility:hidden;pointer-events:none}}@media print{#boot{display:none!important}}@media (prefers-reduced-motion:reduce){#boot *{animation-duration:0s!important;animation-iteration-count:1!important}#boot.done{opacity:0;transition:opacity .3s}}#boot{background:#24282b;color:#e9e7df;font-family:Overpass,system-ui,sans-serif}#boot .stage{display:flex;flex-direction:column;align-items:center;padding:24px}#boot .stage svg{width:min(80vw,440px);height:auto}#boot .d{fill:none;stroke:currentColor;stroke-width:var(--w,1.7);stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2;--t:clamp(0,(var(--p) - var(--a,0))/(var(--b,1) - var(--a,0)),1);stroke-dashoffset:calc(1 - var(--t));opacity:clamp(0,calc(var(--t)*40),1)}#boot .c{color:#ffc61a}#boot .f{fill:currentColor;stroke:none}#boot .t{margin-top:20px}#boot b{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em}#boot span{display:block;margin-top:5px;font-size:13.5px;opacity:.72}#boot .bar{display:block;width:150px;height:2px;margin:16px auto 0;border-radius:2px;background:linear-gradient(#ffc61a,#ffc61a) 0 0/calc(var(--p)*100%) 100% no-repeat,color-mix(in srgb,#e9e7df 16%,transparent)}#boot.done:not(.fast){opacity:0;transition:opacity .5s ease .5s}#boot.done:not(.fast) .t{opacity:0;transition:opacity .3s}#boot .ln{transform-box:view-box;transform-origin:200px 92px;animation:bt-lane 1.3s cubic-bezier(.6,0,1,1) infinite;opacity:clamp(0,calc((var(--p) - .35)*5),1)}#boot .ln:nth-of-type(2){animation-delay:-.43s}#boot .ln:nth-of-type(3){animation-delay:-.86s}@keyframes bt-lane{0%{transform:scale(.05)}100%{transform:scale(1.25)}}#boot [data-v=v0]{--a:0;--b:0.18}#boot [data-v=v1]{--a:0.15;--b:0.45}#boot [data-v=v2]{--a:0.05;--b:0.38;--w:2}</style>
+<div id="boot" role="status" aria-label="Loading ApexDrive" data-k="apexdrive" data-exit="1000" data-min="1900" data-event="stage:ready" data-cap="20000"><div class="stage"><svg class="art" viewBox="0 0 400 240" aria-hidden="true"><path d="M20 92H380" class="d" pathLength="1" data-v="v0"/><path d="M20 92L70 70L104 84L150 60L196 88L240 66L292 82L336 68L380 80" class="d" pathLength="1" data-v="v1"/><path d="M196 92L132 212M204 92L268 212" class="d" pathLength="1" data-v="v2"/><g><path class="ln" d="M200 186V206" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path class="ln" d="M200 186V206" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path class="ln" d="M200 186V206" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g></svg><div class="t art"><b>ApexDrive</b><span data-say="Starting the engine|Checking the mirrors|Pulling out|Ready to drive">Starting the engine</span><i class="bar" aria-hidden="true"></i></div></div></div>
 <noscript><style>#boot{display:none!important}</style></noscript>
 <script>(function(w,d){var b=d.getElementById('boot');if(!b)return;if(w.__booted){b.remove();return}w.__booted=1;var c=b.dataset,t0=performance.now(),p=0,ended=0,ev=0,loaded=d.readyState==='complete',first=true,k='boot:'+c.k;try{first=!sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}var min=first?+c.min||1500:0,cap=+c.cap||12000,nums=b.querySelectorAll('[data-num]'),says=b.querySelectorAll('[data-say]');w.addEventListener('load',function(){loaded=true});if(c.event)w.addEventListener(c.event,function(){ev=1});d.addEventListener('livewire:navigating',function(){b.remove()});function app(){if(c.event)return ev;if(!c.root)return 1;var r=d.querySelector(c.root);return r&&r.childElementCount?1:0}function pics(){var n=0,ok=0,h=w.innerHeight;[].forEach.call(d.images,function(i){if(b.contains(i)||!i.getAttribute('src'))return;var r=i.getBoundingClientRect();if(r.width&&r.top<h&&r.bottom>0){n++;if(i.complete)ok++}});return n?ok/n:1}function draw(){b.style.setProperty('--p',p.toFixed(4));nums.forEach(function(e){var a=e.dataset.num.split(',');e.textContent=(+a[0]+(a[1]-a[0])*p).toFixed(a[2])+(a[3]||'')});says.forEach(function(e){var a=e.dataset.say.split('|'),s=a[p>.96?a.length-1:Math.floor(p*(a.length-1))];if(e.textContent!==s)e.textContent=s})}function end(){if(ended)return;ended=1;p=1;draw();if(!first)b.classList.add('fast');b.classList.add('done');d.dispatchEvent(new Event('boot:done'));setTimeout(function(){b.remove()},first?+c.exit||900:240)}function tick(){var t=performance.now()-t0,dom=d.readyState!=='loading',a=dom&&app(),f=loaded&&(!d.fonts||d.fonts.status==='loaded'),i=a&&loaded?pics():0,all=a&&f&&i===1;if(t>cap||(all&&!first))return end();var g=.12*dom+.33*(a?1:0)+.25*loaded+.15*(f?1:0)+.15*i;g=Math.max(g,.62*(1-Math.exp(-t/2600)));if(!all)g=Math.min(g,.94);g=Math.min(g,t/min);p+=Math.max(0,g-p)*.14;if(all&&t>=min&&p>.985)return end();draw();requestAnimationFrame(tick)}draw();tick()})(window,document);</script>
 <!-- /boot -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-dark: #090d16;
-            --panel-bg: rgba(18, 26, 43, 0.75);
-            --border-color: rgba(255, 255, 255, 0.1);
-            --accent-blue: #3b82f6;
-            --accent-cyan: #06b6d4;
-            --accent-emerald: #10b981;
-            --accent-purple: #8b5cf6;
-            --accent-gold: #f59e0b;
-            --accent-red: #ef4444;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-        }
+<link rel="preload" href="assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/app.css?86077e1086">
+<a class="skip" href="#main">Skip to booking</a>
+<header class="top">
+  <a class="brand" href="#"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M3 24V3M23 24V3M3 3h20" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M9.5 24V13.5c0-3 1.4-4.6 3.5-4.6s3.5 1.600 3.5 4.600V24z" fill="#ffc61a"/></svg>ApexDrive</a>
+  <nav aria-label="Main"><a href="#" data-nav="book">Book</a><a href="#rentals" data-nav="rentals">My rentals <span id="nav-n" hidden></span></a><a href="#desk" data-nav="desk">Desk</a></nav>
+</header>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
 
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-            background-color: var(--bg-dark);
-            background-image: 
-                radial-gradient(at 10% 10%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
-                radial-gradient(at 90% 90%, rgba(6, 182, 212, 0.15) 0px, transparent 50%);
-            color: var(--text-main);
-            min-height: 100vh;
-            padding-bottom: 4rem;
-            line-height: 1.6;
-        }
-
-        .navbar {
-            max-width: 1200px;
-            margin: 1.5rem auto 2.5rem auto;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 1.25rem 2rem;
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            backdrop-filter: blur(16px);
-            position: sticky;
-            top: 1rem;
-            z-index: 100;
-        }
-
-        .brand {
-            font-size: 1.6rem;
-            font-weight: 800;
-            background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 50%, #818cf8 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-        }
-
-        .nav-links {
-            display: flex;
-            gap: 1.5rem;
-            align-items: center;
-        }
-
-        .nav-link {
-            color: var(--text-muted);
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 0.95rem;
-            transition: color 0.2s ease;
-            cursor: pointer;
-        }
-
-        .nav-link:hover, .nav-link.active {
-            color: var(--accent-cyan);
-        }
-
-        .user-pill {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 0.4rem 1rem;
-            border-radius: 9999px;
-            border: 1px solid var(--border-color);
-        }
-
-        .tier-badge {
-            background: rgba(245, 158, 11, 0.2);
-            color: var(--accent-gold);
-            padding: 0.2rem 0.6rem;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            font-weight: 800;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-        }
-
-        .hero-banner {
-            max-width: 1200px;
-            margin: 0 auto 3rem auto;
-            text-align: center;
-            padding: 2rem 1rem;
-        }
-
-        .hero-badge {
-            display: inline-block;
-            background: rgba(59, 130, 246, 0.15);
-            color: var(--accent-blue);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            padding: 0.35rem 1rem;
-            border-radius: 9999px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 1rem;
-        }
-
-        .hero-banner h1 {
-            font-size: 3rem;
-            font-weight: 800;
-            letter-spacing: -0.03em;
-            margin-bottom: 1rem;
-            background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .stats-grid {
-            max-width: 1200px;
-            margin: 0 auto 3rem auto;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 1.25rem;
-            padding: 0 1rem;
-        }
-
-        .stat-card {
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 1.5rem;
-            backdrop-filter: blur(12px);
-            display: flex;
-            align-items: center;
-            gap: 1.25rem;
-        }
-
-        .stat-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.05);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.5rem;
-        }
-
-        .stat-num { font-size: 1.75rem; font-weight: 800; color: #fff; }
-        .stat-label { font-size: 0.85rem; color: var(--text-muted); }
-
-        .controls-bar {
-            max-width: 1200px;
-            margin: 0 auto 2.5rem auto;
-            padding: 0 1rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 1rem;
-        }
-
-        .filter-pills {
-            display: flex;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-        }
-
-        .filter-btn {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-color);
-            color: var(--text-muted);
-            padding: 0.5rem 1.25rem;
-            border-radius: 9999px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .filter-btn:hover, .filter-btn.active {
-            background: var(--accent-blue);
-            color: #fff;
-            border-color: var(--accent-blue);
-            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
-        }
-
-        .search-input {
-            padding: 0.65rem 1.25rem;
-            background: rgba(9, 13, 22, 0.7);
-            border: 1px solid var(--border-color);
-            border-radius: 9999px;
-            color: #fff;
-            font-size: 0.9rem;
-            outline: none;
-            min-width: 260px;
-        }
-
-        .search-input:focus {
-            border-color: var(--accent-cyan);
-        }
-
-        .main-container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 1rem;
-            display: grid;
-            grid-template-columns: 2.2fr 1fr;
-            gap: 2rem;
-        }
-
-        .fleet-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 1.5rem;
-        }
-
-        .vehicle-card {
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
-            padding: 1.75rem;
-            backdrop-filter: blur(14px);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .vehicle-card:hover {
-            transform: translateY(-6px);
-            border-color: rgba(59, 130, 246, 0.4);
-            box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.6);
-        }
-
-        .vehicle-category {
-            font-size: 0.75rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            color: var(--accent-cyan);
-            letter-spacing: 0.05em;
-        }
-
-        .vehicle-title {
-            font-size: 1.35rem;
-            font-weight: 700;
-            margin: 0.25rem 0 0.5rem 0;
-            color: #fff;
-        }
-
-        .vehicle-rate {
-            font-size: 1.4rem;
-            font-weight: 800;
-            color: var(--accent-emerald);
-            margin-bottom: 1rem;
-        }
-
-        .vehicle-specs {
-            display: flex;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-            margin-bottom: 1.25rem;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-
-        .spec-tag {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 0.25rem 0.6rem;
-            border-radius: 6px;
-        }
-
-        .status-pill {
-            display: inline-block;
-            padding: 0.25rem 0.75rem;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            margin-bottom: 1.25rem;
-        }
-
-        .status-available { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }
-        .status-rented { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
-
-        .btn {
-            width: 100%;
-            padding: 0.85rem;
-            border-radius: 12px;
-            border: none;
-            font-weight: 700;
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-            color: #ffffff;
-            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
-        }
-
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.08);
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-        }
-
-        .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
-
-        .side-panel {
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 20px;
-            padding: 1.75rem;
-            backdrop-filter: blur(14px);
-        }
-
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0, 0, 0, 0.75);
-            backdrop-filter: blur(10px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            opacity: 0;
-            pointer-events: none;
-            transition: all 0.3s ease;
-        }
-
-        .modal-overlay.active {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .modal-card {
-            background: #0f172a;
-            border: 1px solid var(--border-color);
-            border-radius: 24px;
-            width: 100%;
-            max-width: 540px;
-            padding: 2.5rem;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
-            position: relative;
-        }
-
-        .form-group { margin-bottom: 1.25rem; }
-        label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem; font-weight: 600; }
-
-        input, select {
-            width: 100%;
-            padding: 0.8rem 1rem;
-            background: rgba(30, 41, 59, 0.7);
-            border: 1px solid var(--border-color);
-            border-radius: 10px;
-            color: #fff;
-            outline: none;
-            font-size: 0.95rem;
-        }
-
-        input:focus { border-color: var(--accent-blue); }
-
-        .receipt-line {
-            display: flex;
-            justify-content: space-between;
-            padding: 0.5rem 0;
-            border-bottom: 1px solid var(--border-color);
-            font-size: 0.9rem;
-        }
-    </style>
-
-    <!-- Sticky Navigation Navbar -->
-    <div class="navbar">
-        <div class="brand">🏎️ ApexDrive Enterprise Fleet</div>
-        <div class="nav-links">
-            <span class="nav-link active" onclick="scrollToFleet()">Available Fleet</span>
-            <span class="nav-link" onclick="openCustomerModal()">Manage Customers</span>
-            <div class="user-pill">
-                <span id="customer-name-display">John Doe</span>
-                <span class="tier-badge" id="tier-display">Gold Tier (350 pts)</span>
-            </div>
-        </div>
+<main id="main">
+<section data-view="book" class="book">
+  <div class="left">
+    <div id="book-stage" class="hold">
+      <div id="stage">
+        <img id="stage-poster" src="assets/shots/volvo.webp" alt="Volvo S90 parked in a bay on a rooftop car park" width="1400" height="900">
+        <canvas tabindex="0" role="application" aria-label="Walk round the vehicle. Use the left and right arrow keys to walk, up and down to stand taller or crouch."></canvas>
+        <div id="pins" aria-hidden="true"></div>
+        <p id="hint">Drag to walk round</p>
+        <div class="sides" role="group" aria-label="Where to stand"><button type="button" data-side="front">Front</button><button type="button" data-side="left">Left side</button><button type="button" data-side="back">Back</button><button type="button" data-side="right">Right side</button><button type="button" id="walk" aria-pressed="false">Walk round</button><span class="zoom"><button type="button" id="zout" aria-label="Step back">−</button><button type="button" id="zin" aria-label="Step closer">+</button></span></div>
+      </div>
     </div>
+    <div class="strip"><div id="types" class="seg" role="group" aria-label="Show"></div><ul id="fleet"><li><span class="veh"><img src="assets/shots/civic-s.webp" alt="" width="240" height="150"><b>Honda Civic</b><span>$45 a day</span></span></li><li><span class="veh"><img src="assets/shots/volvo-s.webp" alt="" width="240" height="150"><b>Volvo S90</b><span>$125 a day</span></span></li><li><span class="veh"><img src="assets/shots/defender-s.webp" alt="" width="240" height="150"><b>Defender 110</b><span>$95 a day</span></span></li><li><span class="veh"><img src="assets/shots/nissan-s.webp" alt="" width="240" height="150"><b>Nissan pickup</b><span>$70 a day</span></span></li><li><span class="veh"><img src="assets/shots/van-s.webp" alt="" width="240" height="150"><b>Panel van</b><span>$75 a day</span></span></li><li><span class="veh"><img src="assets/shots/lct-s.webp" alt="" width="240" height="150"><b>Box truck</b><span>$110 a day</span></span></li><li><span class="veh"><img src="assets/shots/bike-s.webp" alt="" width="240" height="150"><b>Street bike</b><span>$50 a day</span></span></li><li><span class="veh"><img src="assets/shots/vespa-s.webp" alt="" width="240" height="150"><b>Vespa 150</b><span>$25 a day</span></span></li></ul></div>
+  </div>
+  <form id="book-form" class="panel" novalidate>
+    <h1>Walk round it before you rent it</h1>
+    <div class="what"><h2 id="v-name">Volvo S90</h2><p id="v-spec">2021, 5 seats, automatic, plug-in hybrid</p></div>
+    <dl id="facts"></dl>
+    <noscript><p class="nojs">Booking and walking round need scripts switched on. The fleet and its day rates are listed here all the same.</p></noscript>
+    <div class="pair"><label>Pick up<input type="date" id="from" required></label><label>Bring back<input type="date" id="to" required></label></div>
+    <label>Renting as<select id="who"></select></label>
+    <fieldset id="extras"><legend class="sr">Extras</legend></fieldset>
+    <dl id="bill"></dl>
+    <div class="sum"><span>Total</span><strong id="total"></strong></div>
+    <button class="btn go" id="reserve">Reserve it</button>
+    <p id="note" class="quiet"></p>
+  </form>
+  <section id="cost-sec" class="band">
+    <div class="intro"><h2>What the <span id="cost-name">vehicle</span> costs, by the day</h2><p>Cars drop by 10% once a rental passes seven days. Trucks carry one $50 charge however long you keep them. Pick a point on the chart to set your dates.</p>
+      <table id="cost-table"><thead><tr><th scope="col">Rental</th><th scope="col">Cost</th><th scope="col">Per day</th></tr></thead><tbody></tbody></table></div>
+    <div id="cost" class="chart"></div>
+  </section>
+  <section id="dates-sec" class="band cal-band"><div class="intro"><h2>What is free, and when</h2><p>Press a free day to start your rental there.</p></div><div id="cal-book" class="cal"></div></section>
+</section>
 
-    <!-- Hero Header -->
-    <div class="hero-banner">
-        <span class="hero-badge">Enterprise Vehicle Rental System</span>
-        <h1>Drive Premium Performance Anywhere</h1>
-        <p style="color:var(--text-muted); max-width:650px; margin:0 auto;">Fully integrated fleet management platform featuring real-time availability, dynamic pricing, insurance coverage, and automated loyalty reward calculations.</p>
-    </div>
+<section data-view="rentals" class="rent" hidden>
+  <div class="mylist"><h1>My rentals</h1><div id="points"></div><ul id="my-list"></ul></div>
+  <div class="rent-main"><div id="rent-stage" class="hold"></div><div id="check"></div></div>
+</section>
 
-    <!-- Live Statistics Banner -->
-    <div class="stats-grid">
-        <div class="stat-card">
-            <div class="stat-icon" style="color:var(--accent-blue);">🚘</div>
-            <div>
-                <div class="stat-num" id="stat-total">12</div>
-                <div class="stat-label">Total Fleet Vehicles</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="color:var(--accent-emerald);">✅</div>
-            <div>
-                <div class="stat-num" id="stat-avail">9</div>
-                <div class="stat-label">Available for Rent</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="color:var(--accent-gold);">⭐</div>
-            <div>
-                <div class="stat-num">4.9 / 5.0</div>
-                <div class="stat-label">Customer Satisfaction</div>
-            </div>
-        </div>
-        <div class="stat-card">
-            <div class="stat-icon" style="color:var(--accent-purple);">💎</div>
-            <div>
-                <div class="stat-num" id="stat-points">350 pts</div>
-                <div class="stat-label">Active Loyalty Points</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Filtering & Controls Bar -->
-    <div class="controls-bar" id="fleet-section">
-        <div class="filter-pills">
-            <button class="filter-btn active" onclick="filterCategory('All', this)">All Fleet</button>
-            <button class="filter-btn" onclick="filterCategory('Car', this)">Luxury Cars</button>
-            <button class="filter-btn" onclick="filterCategory('Truck', this)">Trucks & SUVs</button>
-            <button class="filter-btn" onclick="filterCategory('Motorcycle', this)">Motorcycles</button>
-        </div>
-        <input type="text" class="search-input" id="search-box" placeholder="Search by model or brand..." oninput="handleSearch()">
-    </div>
-
-    <!-- Main Content Layout -->
-    <div class="main-container">
-        <div>
-            <div class="fleet-grid" id="fleet-container"></div>
-        </div>
-
-        <div>
-            <!-- Active Bookings & History Panel -->
-            <div class="side-panel">
-                <h2 style="font-size:1.25rem; font-weight:700; margin-bottom:1.25rem; color:#fff;">📋 Active Reservations</h2>
-                <div id="booking-list">
-                    <p style="color:var(--text-muted); font-size:0.85rem;">No active reservations recorded.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Booking Modal -->
-    <div class="modal-overlay" id="booking-modal">
-        <div class="modal-card">
-            <h2 style="font-size:1.5rem; font-weight:800; margin-bottom:0.5rem;" id="modal-vehicle-title">Reserve Vehicle</h2>
-            <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;" id="modal-vehicle-subtitle">Configure your rental options and review pricing.</p>
-
-            <div class="form-group">
-                <label>Rental Duration (Days)</label>
-                <input type="number" id="rental-days-input" value="3" min="1" max="30" onchange="updateModalCost()">
-            </div>
-
-            <div class="form-group">
-                <label>Add-on Coverage Options</label>
-                <div style="display:flex; flex-direction:column; gap:0.5rem; font-size:0.85rem; color:var(--text-muted);">
-                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                        <input type="checkbox" id="chk-insurance" style="width:auto;" onchange="updateModalCost()"> Full Collision Damage Waiver (+$15/day)
-                    </label>
-                    <label style="display:flex; align-items:center; gap:0.5rem; cursor:pointer;">
-                        <input type="checkbox" id="chk-gps" style="width:auto;" onchange="updateModalCost()"> Premium GPS & WiFi Hotspot (+$5/day)
-                    </label>
-                </div>
-            </div>
-
-            <div style="background:rgba(255,255,255,0.04); border-radius:12px; padding:1.25rem; margin-bottom:1.5rem;">
-                <div class="receipt-line"><span>Daily Base Rate:</span><strong id="m-base-rate">$0.00</strong></div>
-                <div class="receipt-line"><span>Duration:</span><strong id="m-duration">3 Days</strong></div>
-                <div class="receipt-line"><span>Add-ons Total:</span><strong id="m-addons">$0.00</strong></div>
-                <div class="receipt-line" style="border-bottom:none; margin-top:0.5rem; font-size:1.1rem; color:var(--accent-emerald);">
-                    <span>Estimated Total:</span><strong id="m-total">$0.00</strong>
-                </div>
-            </div>
-
-            <div style="display:flex; gap:1rem;">
-                <button class="btn btn-secondary" onclick="closeBookingModal()">Cancel</button>
-                <button class="btn btn-primary" onclick="confirmBooking()">Confirm Reservation</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        // Default Initial Fleet Dataset
-        const defaultFleet = [
-            { id: "C001", type: "Car", model: "Toyota Camry SE 2024", rate: 55, seats: 5, trans: "Automatic", status: "Available" },
-            { id: "C002", type: "Car", model: "BMW M4 Competition", rate: 135, seats: 4, trans: "Auto Dual-Clutch", status: "Available" },
-            { id: "C003", type: "Car", model: "Mercedes-Benz E-Class", rate: 125, seats: 5, trans: "Automatic", status: "Available" },
-            { id: "T001", type: "Truck", model: "Ford F-150 Raptor 4x4", rate: 95, seats: 5, trans: "Automatic", status: "Available" },
-            { id: "T002", type: "Truck", model: "Chevrolet Silverado 1500", rate: 88, seats: 5, trans: "Automatic", status: "Available" },
-            { id: "M001", type: "Motorcycle", model: "Honda CBR 1000RR Fireblade", rate: 50, seats: 2, trans: "Manual 6-Speed", status: "Available" },
-            { id: "M002", type: "Motorcycle", model: "BMW R 1250 GS Adventure", rate: 65, seats: 2, trans: "Manual 6-Speed", status: "Available" }
-        ];
-
-        // State initialization with localStorage persistence
-        let fleet = JSON.parse(localStorage.getItem('apexdrive_fleet')) || defaultFleet;
-        let reservations = JSON.parse(localStorage.getItem('apexdrive_reservations')) || [];
-        let customerPoints = parseInt(localStorage.getItem('apexdrive_points')) || 350;
-        let selectedVehicle = null;
-        let currentFilter = 'All';
-
-        function saveState() {
-            localStorage.setItem('apexdrive_fleet', JSON.stringify(fleet));
-            localStorage.setItem('apexdrive_reservations', JSON.stringify(reservations));
-            localStorage.setItem('apexdrive_points', customerPoints.toString());
-        }
-
-        function renderFleet() {
-            const container = document.getElementById('fleet-container');
-            const searchVal = document.getElementById('search-box').value.toLowerCase();
-            container.innerHTML = '';
-
-            const filtered = fleet.filter(v => {
-                const matchCategory = currentFilter === 'All' || v.type === currentFilter;
-                const matchSearch = v.model.toLowerCase().includes(searchVal);
-                return matchCategory && matchSearch;
-            });
-
-            filtered.forEach(v => {
-                const isAvail = v.status === "Available";
-                const card = document.createElement('div');
-                card.className = 'vehicle-card';
-                card.innerHTML = `
-                    <div>
-                        <span class="vehicle-category">${v.type}</span>
-                        <h3 class="vehicle-title">${v.model}</h3>
-                        <div class="vehicle-rate">$${v.rate} <span style="font-size:0.8rem; color:var(--text-muted); font-weight:normal;">/ day</span></div>
-                        <div class="vehicle-specs">
-                            <span class="spec-tag">👥 ${v.seats} Seats</span>
-                            <span class="spec-tag">⚙️ ${v.trans}</span>
-                        </div>
-                        <span class="status-pill ${isAvail ? 'status-available' : 'status-rented'}">
-                            ${isAvail ? 'Available for Rent' : 'Currently Rented'}
-                        </span>
-                    </div>
-                    <button class="btn ${isAvail ? 'btn-primary' : 'btn-secondary'}" onclick="${isAvail ? `openBookingModal('${v.id}')` : `returnVehicle('${v.id}')`}">
-                        ${isAvail ? 'Book Vehicle' : 'Return Vehicle'}
-                    </button>
-                `;
-                container.appendChild(card);
-            });
-
-            updateStats();
-            renderReservations();
-        }
-
-        function filterCategory(cat, el) {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            el.classList.add('active');
-            currentFilter = cat;
-            renderFleet();
-        }
-
-        function handleSearch() {
-            renderFleet();
-        }
-
-        function updateStats() {
-            const total = fleet.length;
-            const avail = fleet.filter(v => v.status === "Available").length;
-            document.getElementById('stat-total').innerText = total;
-            document.getElementById('stat-avail').innerText = avail;
-            document.getElementById('stat-points').innerText = `${customerPoints} pts`;
-
-            let tier = "Silver";
-            if (customerPoints >= 500) tier = "Platinum";
-            else if (customerPoints >= 200) tier = "Gold";
-
-            document.getElementById('tier-display').innerText = `${tier} Tier (${customerPoints} pts)`;
-        }
-
-        function openBookingModal(id) {
-            selectedVehicle = fleet.find(v => v.id === id);
-            if (!selectedVehicle) return;
-
-            document.getElementById('modal-vehicle-title').innerText = `Reserve ${selectedVehicle.model}`;
-            document.getElementById('modal-vehicle-subtitle').innerText = `Rate: $${selectedVehicle.rate}/day | Category: ${selectedVehicle.type}`;
-            document.getElementById('booking-modal').classList.add('active');
-            updateModalCost();
-        }
-
-        function closeBookingModal() {
-            document.getElementById('booking-modal').classList.remove('active');
-            selectedVehicle = null;
-        }
-
-        function updateModalCost() {
-            if (!selectedVehicle) return;
-            const days = parseInt(document.getElementById('rental-days-input').value) || 1;
-            const ins = document.getElementById('chk-insurance').checked ? 15 : 0;
-            const gps = document.getElementById('chk-gps').checked ? 5 : 0;
-
-            const baseTotal = selectedVehicle.rate * days;
-            const addonsTotal = (ins + gps) * days;
-            const totalCost = baseTotal + addonsTotal;
-
-            document.getElementById('m-base-rate').innerText = `$${selectedVehicle.rate.toFixed(2)}`;
-            document.getElementById('m-duration').innerText = `${days} Days`;
-            document.getElementById('m-addons').innerText = `$${addonsTotal.toFixed(2)}`;
-            document.getElementById('m-total').innerText = `$${totalCost.toFixed(2)}`;
-        }
-
-        function confirmBooking() {
-            if (!selectedVehicle) return;
-            const days = parseInt(document.getElementById('rental-days-input').value) || 1;
-            const ins = document.getElementById('chk-insurance').checked ? 15 : 0;
-            const gps = document.getElementById('chk-gps').checked ? 5 : 0;
-
-            const baseTotal = selectedVehicle.rate * days;
-            const addonsTotal = (ins + gps) * days;
-            const totalCost = baseTotal + addonsTotal;
-            const earnedPoints = days * 10;
-
-            selectedVehicle.status = "Rented";
-            customerPoints += earnedPoints;
-
-            reservations.unshift({
-                txId: "TX-" + Math.floor(100000 + Math.random() * 900000),
-                vehicleId: selectedVehicle.id,
-                model: selectedVehicle.model,
-                days: days,
-                totalCost: totalCost,
-                date: new Date().toLocaleDateString()
-            });
-
-            saveState();
-            closeBookingModal();
-            renderFleet();
-        }
-
-        function returnVehicle(id) {
-            const vehicle = fleet.find(v => v.id === id);
-            if (vehicle) {
-                vehicle.status = "Available";
-                saveState();
-                renderFleet();
-            }
-        }
-
-        function renderReservations() {
-            const container = document.getElementById('booking-list');
-            if (reservations.length === 0) {
-                container.innerHTML = `<p style="color:var(--text-muted); font-size:0.85rem;">No active reservations recorded.</p>`;
-                return;
-            }
-
-            container.innerHTML = reservations.map(r => `
-                <div style="padding:1rem 0; border-bottom:1px solid var(--border-color);">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.25rem;">
-                        <strong style="color:#fff; font-size:0.95rem;">${r.model}</strong>
-                        <strong style="color:var(--accent-emerald); font-size:0.95rem;">$${r.totalCost.toFixed(2)}</strong>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--text-muted);">
-                        <span>${r.txId} • ${r.days} Days</span>
-                        <span>${r.date}</span>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function scrollToFleet() {
-            document.getElementById('fleet-section').scrollIntoView({ behavior: 'smooth' });
-        }
-
-        function openCustomerModal() {
-            alert("Customer Account Management: Connected as John Doe (Gold Tier Member)");
-        }
-
-        renderFleet();
-    </script>
+<section data-view="desk" class="desk" hidden>
+  <div class="desk-head"><div><h1>Desk</h1><p id="d-sum"></p></div><button type="button" class="btn" id="reset">Reset the sample data</button></div>
+  <div class="two"><div class="card"><h2>Out now</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">With</th><th scope="col">Due</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-out"></tbody></table></div></div>
+  <div class="card"><h2>Booked</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">For</th><th scope="col">From</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-soon"></tbody></table></div></div></div>
+  <div class="card"><h2>Calendar</h2><div id="cal-desk" class="cal"></div></div>
+  <div class="two uneven"><div class="card"><h2>Vehicles</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">Class</th><th scope="col">Marks</th><th scope="col">Day rate</th><th scope="col">Status</th></tr></thead><tbody id="d-veh"></tbody></table></div></div>
+  <div class="card"><h2>Customers</h2><div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Tier</th><th scope="col" class="num">Points</th><th scope="col" class="num">Rentals</th><th></th></tr></thead><tbody id="d-cus"></tbody></table></div>
+    <form id="add-customer" class="inline"><label>New customer<input id="c-name" maxlength="60" autocomplete="off" placeholder="Full name"></label><button class="btn">Add</button></form></div></div>
+</section>
+</main>
+<footer>
+  <p>ApexDrive is a demonstration by <a href="https://github.com/Mazonia">Mazonia</a>. The customers and bookings are samples, and everything you change stays in this browser. <a href="https://github.com/Mazonia/vehicle-rental-system">Source code</a></p>
+  <details><summary>Picture credits</summary><p>Car park photograph: Rooftop Day by Greg Zaal, Poly Haven, CC0. Vehicle models from Sketchfab, licensed CC BY 4.0, reduced and recoloured here: <a href="https://sketchfab.com/3d-models/9462b07c10244fd4a28d86846dc9e3a9">Volvo S90 Recharge</a> by lazercar, <a href="https://sketchfab.com/3d-models/b9604dd71c6546ec842702682019492a">Honda Civic Type R 98</a> by tiedtke, <a href="https://sketchfab.com/3d-models/5773ec04488b46148816b5f7a9f3f44f">Land Rover Defender 110</a> by meeww, <a href="https://sketchfab.com/3d-models/9d39d85373e14f54a02b95f0e2852546">Nissan 4x4</a> by Gabee, <a href="https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f">Shvan '92</a> by Daniel Zhabotinsky, <a href="https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa">LCT 3000 '95</a> by Daniel Zhabotinsky, <a href="https://sketchfab.com/3d-models/0897a975845647919728095d117a6255">Three Cylinder Naked Street Bike</a> by Jamie Hamel-Smith, <a href="https://sketchfab.com/3d-models/bf3699774a564ecb9671146281859b41">Vespa</a> by Stéphane Agullo. Typeface: Overpass, SIL Open Font Licence.</p></details>
+</footer>
+<script type="module" src="assets/app.js?86077e1086"></script>
 </body>
 </html>

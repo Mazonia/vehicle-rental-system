@@ -1,12 +1,12 @@
 # ApexDrive
 
-A vehicle rental system written in object-oriented Java, with a browser demo. It manages a fleet of cars, trucks and motorcycles, rents and returns them, records each transaction and rewards repeat customers with loyalty points.
+A vehicle rental system written in object-oriented Java, with a browser demo. The demo lets you walk round each vehicle in a rooftop car park, book it for real dates, mark its scratches on the bodywork before you take the keys, and run the fleet from a desk.
 
 [Open the browser demo](https://mazonia.github.io/vehicle-rental-system/)
 
-![ApexDrive browser demo](.github/readme/screenshot.webp)
+![Booking a Volvo S90 in the ApexDrive demo](.github/readme/screenshot.webp)
 
-## What it shows
+## The Java program
 
 - An abstract `Vehicle` class with `Car`, `Truck` and `Motorcycle` subclasses, each with its own daily rate.
 - A `Rentable` interface and custom exceptions such as `VehicleNotAvailableException`.
@@ -15,7 +15,17 @@ A vehicle rental system written in object-oriented Java, with a browser demo. It
 - `RentalAgency`, which ties it together and prints a fleet report.
 - JUnit 5 tests for the rental rules.
 
-The browser demo (`index.html`) is a separate front end for trying bookings and price estimates. It runs on its own and does not call the Java code.
+## The browser demo
+
+![Marking scratches on a Honda Civic](.github/readme/condition-sheet.webp)
+
+- Eight vehicles to walk round by dragging, with the arrow keys or with the side buttons. Their length, seats and price are painted on the concrete.
+- Prices follow the Java rules: 10% off a car after seven days, one $50 charge for a truck, then the Silver or Gold discount.
+- A booking cannot overlap another one. A three-week calendar shows what is free.
+- The condition sheet keeps the marks that were there before the rental apart from new ones.
+- The desk hands vehicles over, takes them back, changes day rates and adds customers.
+
+The demo runs on its own and does not call the Java code. Its data is made up and stays in the visitor's browser, so it has no accounts and no server. Where 3D graphics are missing or data saving is on, it shows still pictures instead.
 
 ## Run it
 
@@ -38,15 +48,27 @@ java -cp out com.rental.RentalAgency
 
 The program adds three vehicles, rents one, adds loyalty points, returns it and prints the fleet report after each step.
 
+## Change the demo
+
+The pages are built from `web/` with Node 20 or newer. The built files are committed, because GitHub Pages serves the repository as it is.
+
+```bash
+cd web
+npm ci
+npm test         # price, date and storage rules
+npm run build    # writes ../index.html and ../assets/app.*
+```
+
 ## Project layout
 
 ```
 src/main/java/com/rental/   Domain classes and RentalAgency (entry point)
 src/test/java/com/rental/   JUnit 5 tests
-index.html                  Browser demo
+web/                        Source, build script and tests of the browser demo
+index.html, assets/         Browser demo as built
 pom.xml                     Maven build
 ```
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+The code is MIT. See [LICENSE](LICENSE). The vehicle models, photograph and typeface in `assets/` have their own licences, listed in [assets/CREDITS.md](assets/CREDITS.md).

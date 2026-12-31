@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{csp}}">
+<title>ApexDrive | Rent a car, truck or motorcycle after walking round it</title>
+<meta name="description" content="ApexDrive is a vehicle rental demo. Walk round eight vehicles in a real rooftop car park, see the price for your dates, note scratches before you take the keys, and run the fleet from the desk.">
+<link rel="canonical" href="https://mazonia.github.io/vehicle-rental-system/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ApexDrive">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://mazonia.github.io/vehicle-rental-system/">
+<meta property="og:title" content="ApexDrive | Walk round it before you rent it">
+<meta property="og:description" content="A vehicle rental demo: eight vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
+<meta property="og:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A silver saloon parked between painted lines on a rooftop car park">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ApexDrive | Walk round it before you rent it">
+<meta name="twitter:description" content="A vehicle rental demo: eight vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
+<meta name="twitter:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
+<link rel="sitemap" type="application/xml" href="https://mazonia.github.io/vehicle-rental-system/sitemap.xml">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "ApexDrive",
+  "url": "https://mazonia.github.io/vehicle-rental-system/",
+  "image": "https://mazonia.github.io/vehicle-rental-system/og.jpg",
+  "applicationCategory": "BusinessApplication",
+  "applicationSubCategory": "Vehicle rental and fleet management",
+  "operatingSystem": "Any, in a web browser",
+  "description": "A vehicle rental demo: walk round cars, trucks and motorcycles in a rooftop car park, see the price for your dates, mark the condition of the bodywork, and manage bookings from a desk.",
+  "featureList": [
+    "Eight vehicles to walk round from every side",
+    "Price by date with long-rental, truck and member rules",
+    "Condition sheet marked on the vehicle at pick-up and return",
+    "Three-week calendar, day rates and customers"
+  ],
+  "creator": { "@type": "Person", "name": "Mazonia", "url": "https://github.com/Mazonia" }
+}
+</script>
+</head>
+<body>
+{{boot}}
+<link rel="preload" href="assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/app.css?{{v}}">
+<a class="skip" href="#main">Skip to booking</a>
+<header class="top">
+  <a class="brand" href="#"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M3 24V3M23 24V3M3 3h20" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M9.5 24V13.5c0-3 1.4-4.6 3.5-4.6s3.5 1.600 3.5 4.600V24z" fill="#ffc61a"/></svg>ApexDrive</a>
+  <nav aria-label="Main"><a href="#" data-nav="book">Book</a><a href="#rentals" data-nav="rentals">My rentals <span id="nav-n" hidden></span></a><a href="#desk" data-nav="desk">Desk</a></nav>
+</header>
+<p id="live" class="sr" role="status" aria-live="polite"></p>
+
+<main id="main">
+<section data-view="book" class="book">
+  <div class="left">
+    <div id="book-stage" class="hold">
+      <div id="stage">
+        <img id="stage-poster" src="assets/shots/volvo.webp" alt="Volvo S90 parked in a bay on a rooftop car park" width="1400" height="900">
+        <canvas tabindex="0" role="application" aria-label="Walk round the vehicle. Use the left and right arrow keys to walk, up and down to stand taller or crouch."></canvas>
+        <div id="pins" aria-hidden="true"></div>
+        <p id="hint">Drag to walk round</p>
+        <div class="sides" role="group" aria-label="Where to stand"><button type="button" data-side="front">Front</button><button type="button" data-side="left">Left side</button><button type="button" data-side="back">Back</button><button type="button" data-side="right">Right side</button><button type="button" id="walk" aria-pressed="false">Walk round</button><span class="zoom"><button type="button" id="zout" aria-label="Step back">−</button><button type="button" id="zin" aria-label="Step closer">+</button></span></div>
+      </div>
+    </div>
+    <div class="strip"><div id="types" class="seg" role="group" aria-label="Show"></div><ul id="fleet">{{fleet}}</ul></div>
+  </div>
+  <form id="book-form" class="panel" novalidate>
+    <h1>Walk round it before you rent it</h1>
+    <div class="what"><h2 id="v-name">Volvo S90</h2><p id="v-spec">2021, 5 seats, automatic, plug-in hybrid</p></div>
+    <dl id="facts"></dl>
+    <noscript><p class="nojs">Booking and walking round need scripts switched on. The fleet and its day rates are listed here all the same.</p></noscript>
+    <div class="pair"><label>Pick up<input type="date" id="from" required></label><label>Bring back<input type="date" id="to" required></label></div>
+    <label>Renting as<select id="who"></select></label>
+    <fieldset id="extras"><legend class="sr">Extras</legend></fieldset>
+    <dl id="bill"></dl>
+    <div class="sum"><span>Total</span><strong id="total"></strong></div>
+    <button class="btn go" id="reserve">Reserve it</button>
+    <p id="note" class="quiet"></p>
+  </form>
+  <section id="cost-sec" class="band">
+    <div class="intro"><h2>What the <span id="cost-name">vehicle</span> costs, by the day</h2><p>Cars drop by 10% once a rental passes seven days. Trucks carry one $50 charge however long you keep them. Pick a point on the chart to set your dates.</p>
+      <table id="cost-table"><thead><tr><th scope="col">Rental</th><th scope="col">Cost</th><th scope="col">Per day</th></tr></thead><tbody></tbody></table></div>
+    <div id="cost" class="chart"></div>
+  </section>
+  <section id="dates-sec" class="band cal-band"><div class="intro"><h2>What is free, and when</h2><p>Press a free day to start your rental there.</p></div><div id="cal-book" class="cal"></div></section>
+</section>
+
+<section data-view="rentals" class="rent" hidden>
+  <div class="mylist"><h1>My rentals</h1><div id="points"></div><ul id="my-list"></ul></div>
+  <div class="rent-main"><div id="rent-stage" class="hold"></div><div id="check"></div></div>
+</section>
+
+<section data-view="desk" class="desk" hidden>
+  <div class="desk-head"><div><h1>Desk</h1><p id="d-sum"></p></div><button type="button" class="btn" id="reset">Reset the sample data</button></div>
+  <div class="two"><div class="card"><h2>Out now</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">With</th><th scope="col">Due</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-out"></tbody></table></div></div>
+  <div class="card"><h2>Booked</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">For</th><th scope="col">From</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-soon"></tbody></table></div></div></div>
+  <div class="card"><h2>Calendar</h2><div id="cal-desk" class="cal"></div></div>
+  <div class="two uneven"><div class="card"><h2>Vehicles</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">Class</th><th scope="col">Marks</th><th scope="col">Day rate</th><th scope="col">Status</th></tr></thead><tbody id="d-veh"></tbody></table></div></div>
+  <div class="card"><h2>Customers</h2><div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Tier</th><th scope="col" class="num">Points</th><th scope="col" class="num">Rentals</th><th></th></tr></thead><tbody id="d-cus"></tbody></table></div>
+    <form id="add-customer" class="inline"><label>New customer<input id="c-name" maxlength="60" autocomplete="off" placeholder="Full name"></label><button class="btn">Add</button></form></div></div>
+</section>
+</main>
+<footer>
+  <p>ApexDrive is a demonstration by <a href="https://github.com/Mazonia">Mazonia</a>. The customers and bookings are samples, and everything you change stays in this browser. <a href="https://github.com/Mazonia/vehicle-rental-system">Source code</a></p>
+  <details><summary>Picture credits</summary><p>Car park photograph: Rooftop Day by Greg Zaal, Poly Haven, CC0. Vehicle models from Sketchfab, licensed CC BY 4.0, reduced and recoloured here: {{credits}}. Typeface: Overpass, SIL Open Font Licence.</p></details>
+</footer>
+<script type="module" src="assets/app.js?{{v}}"></script>
+</body>
+</html>
