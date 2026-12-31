@@ -4,6 +4,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { LOOKS } from './looks.js';
 import { createRefine } from './refine.js';
+import { readScan, buildScan } from './scan.js';
 
 // The roof is a photograph taken from an empty bay, 1.15 m above the ground.
 // TURN brings the bay in line with the vehicle, which always faces +z.
@@ -13,7 +14,7 @@ const BAY = new THREE.Vector3(0.05, 0, 0.1);
 // Eyes of whoever is driving: [x, y, z, how far down they look, extra exposure in a dark cabin]. The vehicle faces +z, so its left is +x.
 const SEATS = { civic: [0.34, 1.07, -0.3, 0.16, 5], volvo: [0.37, 1.13, -0.06, 0.13], defender: [-0.52, 1.64, 0.28, 0.22, 3.4], nissan: [0.36, 1.27, 0.3, 0.14, 2], van: [0.45, 1.62, 1.0, 0.2, 3.6], lct: [0.5, 1.95, 1.42, 0.24, 4], bike: [0, 1.52, -0.42, 0.42], vespa: [0, 1.5, -0.38, 0.4] };
 // Where the rest of the fleet waits: the row across the lane, one painted bay each. [x, z]
-const SPOTS = { nissan: [-0.1, -12.5], volvo: [-2.85, -12.5], civic: [-5.5, -12.1], defender: [-8.25, -12.4], van: [-11.2, -12.5], lct: [-2.75, -18.4], vespa: [1.75, -11.4], bike: [2.75, -11.6] };
+const SPOTS = { nissan: [-0.1, -12.5], volvo: [-2.85, -12.5], civic: [-5.5, -12.1], defender: [-8.25, -12.4], van: [-11.2, -12.5], lct: [-2.75, -18.4], vespa: [1.75, -11.4], bike: [2.75, -11.6], rekord: [-13.9, -12.3] };
 // 0 outside, 1 in the seat: a camera opens up indoors, so the cabin brightens and the glass clears.
 const cabin = { value: 0 };
 
@@ -66,9 +67,20 @@ export async function createStage(canvas, { base = '', small = false, onFrame } 
   }
 
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const cache = new Map();
+  const cache = new Map(), scans = new Map();
+  // A vehicle that has been scanned is shown as the scan. `scan` holds { url or data, far, fit, length, wide, seen }; seen is the stretch of the walk that was filmed, in degrees.
+  function setScan(id, scan) { if (scan) scans.set(id, scan); else scans.delete(id); for (const k of [id, `far/${id}`]) { cache.get(k)?.then((g) => { if (g !== current) g.userData.scan?.userData.dispose(); }, () => {}); cache.delete(k); } }
+  async function loadScan(id, far) {
+    const it = scans.get(id), url = far ? it.far : it.url; if (far && !url) throw new Error('not parked');
+    const [data, sh] = await Promise.all([it.data && !far ? it.data : fetch(url).then((r) => { if (!r.ok) throw new Error('The scan did not load.'); return r.arrayBuffer(); }), texLoader.loadAsync(`${base}vehicles/civic-shadow.webp`)]);
+    const mesh = buildScan(await readScan(data), it.fit), group = new THREE.Group(); group.name = id; group.add(mesh);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ color: 0x0b0a08, alphaMap: sh, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.93 }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004; shadow.scale.set((it.wide || 1.75) / 1.72, (it.length || 4.4) / 4.18, 1); shadow.renderOrder = -1; group.add(shadow);
+    Object.assign(group.userData, { box: mesh.userData.box, body: mesh, scan: mesh }); mesh.userData.onsort = () => { api.dirty = true; api.wake?.(); };
+    if (far) mesh.renderOrder = 0.5; mesh.userData.view(camera); await mesh.userData.started; return group;
+  }
   function load(id, far = '') {
-    if (!cache.has(far + id)) cache.set(far + id, (async () => {
+    if (!cache.has(far + id)) cache.set(far + id, scans.has(id) ? loadScan(id, far) : (async () => {
       const [g, sh] = await Promise.all([gltf.loadAsync(`${base}vehicles/${far}${id}.glb`), texLoader.loadAsync(`${base}vehicles/${id}-shadow.webp`)]);
       const group = new THREE.Group(); group.name = id;
       dress(g.scene, LOOKS[id] || {}); group.add(g.scene);
@@ -90,7 +102,7 @@ export async function createStage(canvas, { base = '', small = false, onFrame } 
   const box = new THREE.Box3();
   function pickParked(px, py) {
     ray.setFromCamera(v2.set(px / W * 2 - 1, 1 - py / H * 2), camera); let best = null, near = 1e9;
-    if (current && ray.intersectObject(current.userData.body, true).length) return null;
+    if (current && (current.userData.scan ? current.userData.scan.userData.pick(ray.ray) : ray.intersectObject(current.userData.body, true).length)) return null;
     for (const g of lot.children) if (g.visible && ray.ray.intersectBox(box.copy(g.userData.box).translate(g.position), v3)) { const d = v3.distanceTo(ray.ray.origin); if (d < near) { near = d; best = g.name; } }
     return best;
   }
@@ -102,7 +114,7 @@ export async function createStage(canvas, { base = '', small = false, onFrame } 
     const key = `${id} ${next}`; wanted = key; const [g, g2] = await Promise.all([load(id), next ? load(next) : null]);
     if (wanted !== key) return null;
     for (const o of [current, beside]) if (o) scene.remove(o);
-    current = g; beside = g2; g.position.x = 0; scene.add(g); if (g2) scene.add(g2);
+    current = g; beside = g2; g.position.x = 0; const s = scans.get(id)?.seen; api.arc = s ? s.map((x) => x * Math.PI / 180) : null; const y = nearest(goal.yaw); view.yaw += y - goal.yaw; goal.yaw = inside(y); scene.add(g); if (g2) scene.add(g2);
     fitShadow(); api.dirty = true;
     return g;
   }
@@ -113,8 +125,12 @@ export async function createStage(canvas, { base = '', small = false, onFrame } 
   // yaw 0 looks at the nose; the eye stays at walking height.
   const view = { yaw: 0.62, eye: 1.55, zoom: 1 };
   const goal = { yaw: 0.62, eye: 1.55, zoom: 1 };
+  // The same direction, counted so that it falls inside the filmed stretch when there is one.
+  function nearest(yaw, from = yaw) { const two = Math.PI * 2, a = api.arc, mid = a ? (a[0] + a[1]) / 2 : from; return yaw + Math.round((mid - yaw) / two) * two; }
+  // A scan that would open at the edge of its film opens on the same corner of the other, better filmed side.
+  function inside(yaw) { const a = api.arc, room = (v) => Math.min(v - a[0], a[1] - v); return a && room(yaw) < 0.5 && room(-yaw) > room(yaw) ? -yaw : yaw; }
   const signs = new THREE.Group(); scene.add(signs);
-  const api = { THREE, renderer, scene, camera, view, goal, show, load, park, pickParked, refine, dirty: true, get current() { return current; }, resize, draw, step, pick, project, setSigns, sit, look, get seated() { return !!seat; }, get beside() { return beside; }, get size() { return [W, H]; } };
+  const api = { THREE, renderer, scene, camera, view, goal, show, load, setScan, hasSeat: (id) => !!SEATS[id] && !scans.has(id), park, pickParked, refine, dirty: true, arc: null, nearest, get current() { return current; }, resize, draw, step, pick, project, setSigns, sit, look, get seated() { return !!seat; }, get beside() { return beside; }, get size() { return [W, H]; } };
   let W = 0, H = 0, mid = 0, spec = { length: 4.4, wide: 1.8, height: 1.5 };
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -140,16 +156,19 @@ export async function createStage(canvas, { base = '', small = false, onFrame } 
   }
   // Ease towards the goal; returns true while something still moves.
   function step(dt) {
-    let moving = false; const k = 1 - Math.exp(-dt * 6);
+    if (api.arc) goal.yaw = Math.min(api.arc[1], Math.max(api.arc[0], goal.yaw)); let moving = false; const k = 1 - Math.exp(-dt * 6);
     for (const n of ['yaw', 'eye', 'zoom']) { const d = goal[n] - view[n]; if (Math.abs(d) > 0.0004) { view[n] += d * k; moving = true; } else view[n] = goal[n]; }
     return moving;
   }
+  // A scan leaves no depth behind, so it is drawn after the glass of whatever stands behind it and before the glass of what is nearer.
+  function layer(a, b) { if (a?.userData.scan) a.userData.scan.renderOrder = b && Math.abs(b.position.x - camera.position.x) < Math.abs(a.position.x - camera.position.x) ? 0.9 : 3; }
   // The planter is a cut-out: turn it towards the viewer, and leave it out once the viewer has walked past it.
-  function draw() { place(); roof.worldToLocal(eye.copy(camera.position)); let q = Math.atan2(eye.x - pot.position.x, eye.z - pot.position.z) - potFace; q = Math.atan2(Math.sin(q), Math.cos(q)); pot.visible = Math.abs(q) < 1.25; pot.rotation.y = Math.max(-0.85, Math.min(0.85, q)); for (const g of lot.children) g.visible = camera.position.z > g.position.z + 3.2; renderer.render(scene, camera); refine.restart(); api.dirty = false; if (onFrame) onFrame(api); }
+  function draw() { place(); roof.worldToLocal(eye.copy(camera.position)); let q = Math.atan2(eye.x - pot.position.x, eye.z - pot.position.z) - potFace; q = Math.atan2(Math.sin(q), Math.cos(q)); pot.visible = Math.abs(q) < 1.25; pot.rotation.y = Math.max(-0.85, Math.min(0.85, q)); for (const g of lot.children) g.visible = camera.position.z > g.position.z + 3.2; for (const g of [current, beside, ...lot.children]) if (g?.userData.scan && g.visible) { renderer.getDrawingBufferSize(v2); g.userData.scan.userData.screen(v2.x, v2.y); g.userData.scan.userData.view(camera); } layer(current, beside); layer(beside, current); renderer.render(scene, camera); refine.restart(); api.dirty = false; if (onFrame) onFrame(api); }
   const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function pick(px, py) {
     if (!current) return null;
     ray.setFromCamera(v2.set(px / W * 2 - 1, 1 - py / H * 2), camera);
+    if (current.userData.scan) return seat ? null : current.userData.scan.userData.pick(ray.ray);
     const hit = ray.intersectObject(current.userData.body, true)[0]; if (!hit || seat) return null;
     const n = hit.normal ? hit.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     if (n.dot(ray.ray.direction) > 0) n.negate();

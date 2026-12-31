@@ -2,6 +2,7 @@ import { TYPES } from './fleet.js';
 import { quote, money, tierOf, EXTRAS, vehicleCost } from './pricing.js';
 import { createStore, MARKS, report } from './store.js';
 import { PHOTOS } from './photos.js';
+import { helper, scanOf, loadScans, keep, forget, fitTo, make } from './scans.js';
 import { today, add, between, isDate, short, day, parse } from './dates.js';
 import { costChart } from './chart.js';
 
@@ -29,12 +30,12 @@ const words = (v) => ({
 });
 async function park(id) {
   const v = store.vehicle(id); $('#stage-poster').src = `assets/shots/${v.key}.webp`; $('#stage-poster').alt = `${v.name} parked in a bay on a rooftop car park`;
-  $('#see').hidden = !PHOTOS[v.key]; if (!stage) return;
+  $('#see').hidden = !pictures(v).length; if (!stage) return;
   stageEl.classList.add('busy');
   try {
     const o = ui.view === 'book' && ui.other && ui.other !== id ? store.vehicle(ui.other) : null;
-    const g = await stage.show(v.key, o?.key); if (!g) return;
-    if (stage.seated) getOut(); stage.setSigns(v, words(v), o, o && words(o)); shown = id; $('#sit').textContent = seatWords(v); $('#sit').hidden = !!o; stageEl.classList.add('live'); drawPins(); kick(); fillLot();
+    const g = await stage.show(v.key, o?.key); if (!g) return; sideButtons();
+    if (stage.seated) getOut(); stage.setSigns(v, words(v), o, o && words(o)); shown = id; $('#sit').textContent = seatWords(v); $('#sit').hidden = !!o || !stage.hasSeat(v.key); stageEl.classList.add('live'); drawPins(); kick(); fillLot();
   } catch { stageEl.classList.remove('live'); }
   stageEl.classList.remove('busy');
 }
@@ -59,13 +60,17 @@ let last = 0, running = false;
 function kick() { if (!running && stage) { running = true; last = performance.now(); requestAnimationFrame(loop); } }
 function loop(t) {
   const was = last, dt = Math.min(0.05, (t - was) / 1000); last = t;
-  if (walking) stage.goal.yaw += dt * 0.34;
+  if (walking) { stage.goal.yaw += dt * 0.34 * walking; if (stage.arc && (stage.goal.yaw >= stage.arc[1] || stage.goal.yaw <= stage.arc[0])) walking = stage.goal.yaw >= stage.arc[1] ? -1 : 1; }
   if (still.matches) Object.assign(stage.view, stage.goal);
   const moving = stage.step(dt) || walking;
   let more = false; if (moving || stage.dirty) { stage.draw(); movePins(); more = stage.refine.on; } else more = stage.refine.more((t - was) / 1000);
   if ((moving || more) && document.visibilityState === 'visible') requestAnimationFrame(loop); else running = false;
 }
-function turnTo(yaw, eye) { stop(); const g = stage.goal, two = Math.PI * 2; g.yaw = yaw + Math.round((g.yaw - yaw) / two) * two; if (eye) g.eye = eye; kick(); }
+// A scan is only shown from where it was filmed. At either end the stage says why the walk stops.
+const filmed = (yaw) => !stage?.arc || (yaw = stage.nearest(yaw), yaw > stage.arc[0] - 0.12 && yaw < stage.arc[1] + 0.12);
+function edge() { const a = stage.arc; if (!a || stage.seated || (stage.goal.yaw < a[1] && stage.goal.yaw > a[0])) return; $('#hint').textContent = 'Nobody filmed further round'; $('#hint').hidden = false; }
+function sideButtons() { for (const b of document.querySelectorAll('[data-side]')) { const on = filmed(SIDES[b.dataset.side]); b.disabled = !on; b.title = on ? '' : 'This side was not filmed'; } }
+function turnTo(yaw, eye) { stop(); const g = stage.goal; g.yaw = stage.nearest(yaw, g.yaw); if (eye) g.eye = eye; kick(); }
 function stop() { walking = false; $('#walk').setAttribute('aria-pressed', 'false'); $('#walk').textContent = 'Walk round'; }
 const SIDES = { front: 0.0, left: Math.PI / 2, back: Math.PI, right: -Math.PI / 2 };
 function wireStage() {
@@ -77,7 +82,7 @@ function wireStage() {
     if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.moved = Math.max(d.moved, Math.hypot(dx, dy)); if (d.moved < 5) return;
     if (walking) stop(); $('#hint').hidden = true; $('#tag').hidden = true; canvas.classList.add('held');
     if (stage.seated) { const f = 1.5 / stage.size[1]; turnHead(d.look.yaw + dx * f, d.look.pitch + dy * f); return; }
-    stage.goal.yaw = d.yaw - dx / stage.size[0] * 4.2; if (e.pointerType === 'mouse') stage.goal.eye = Math.min(2.7, Math.max(0.55, d.eye + dy / stage.size[1] * 2.6)); kick();
+    stage.goal.yaw = d.yaw - dx / stage.size[0] * 4.2; if (e.pointerType === 'mouse') stage.goal.eye = Math.min(2.7, Math.max(0.55, d.eye + dy / stage.size[1] * 2.6)); edge(); kick();
   });
   const up = (e) => { pts.delete(e.pointerId); canvas.classList.remove('held'); if (d && d.moved < 5 && e.type === 'pointerup') tap(e); d = null; pinch = 0; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
@@ -85,11 +90,11 @@ function wireStage() {
   canvas.addEventListener('keydown', (e) => {
     if (stage.seated) { const l = stage.look, m = { ArrowLeft: [0.2, 0], ArrowRight: [-0.2, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] }[e.key]; if (m) { e.preventDefault(); turnHead(l.yaw + m[0], l.pitch + m[1]); } return; }
     const k = { ArrowLeft: ['yaw', -0.26], ArrowRight: ['yaw', 0.26], ArrowUp: ['eye', 0.2], ArrowDown: ['eye', -0.2] }[e.key];
-    if (k) { e.preventDefault(); stop(); stage.goal[k[0]] += k[1]; stage.goal.eye = Math.min(2.7, Math.max(0.55, stage.goal.eye)); kick(); }
+    if (k) { e.preventDefault(); stop(); $('#hint').hidden = true; stage.goal[k[0]] += k[1]; edge(); stage.goal.eye = Math.min(2.7, Math.max(0.55, stage.goal.eye)); kick(); }
     if (e.key === '+' || e.key === '=') zoom(1.15); if (e.key === '-') zoom(1 / 1.15);
   });
   for (const b of document.querySelectorAll('[data-side]')) b.addEventListener('click', () => turnTo(SIDES[b.dataset.side], 1.55));
-  $('#walk').addEventListener('click', () => { if (walking) return stop(); walking = true; $('#hint').hidden = true; $('#walk').setAttribute('aria-pressed', 'true'); $('#walk').textContent = 'Stop'; kick(); });
+  $('#walk').addEventListener('click', () => { if (walking) return stop(); walking = 1; $('#hint').hidden = true; $('#walk').setAttribute('aria-pressed', 'true'); $('#walk').textContent = 'Stop'; kick(); });
   $('#sit').addEventListener('click', sit); addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.seated && !document.querySelector('dialog[open]')) sit(); });
   $('#zin').addEventListener('click', () => zoom(1.25)); $('#zout').addEventListener('click', () => zoom(0.8));
   new ResizeObserver(() => { stage.resize(); kick(); }).observe(stageEl);
@@ -97,7 +102,8 @@ function wireStage() {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stageEl.classList.remove('live'); });
   canvas.addEventListener('webglcontextrestored', () => { stageEl.classList.add('live'); stage.dirty = true; kick(); });
 }
-function zoom(f) { stage.goal.zoom = Math.min(2.4, Math.max(0.8, stage.goal.zoom * f)); kick(); }
+// A scan is as sharp as its film. Closer than this it turns soft, and the close-ups show more.
+function zoom(f) { stage.goal.zoom = Math.min(stage.current?.userData.scan ? 1.6 : 2.4, Math.max(0.8, stage.goal.zoom * f)); kick(); }
 
 // A parked vehicle says what it is under the pointer, and comes over when pressed.
 let hovering = 0;
@@ -153,7 +159,7 @@ function choose(id, scroll) { if (id === ui.other) ui.other = null; ui.vehicle =
 function panel() {
   const v = store.vehicle(ui.vehicle), n = days(), s = status(v), me = store.me();
   $('#v-name').textContent = v.name; $('#v-spec').textContent = spec(v);
-  $('#facts').replaceChildren(...[['Seats', v.seats], ['Gearbox', v.gearbox], ['Runs on', v.fuel], ['Length', `${v.length.toFixed(2)} m`], ['Carries', v.carry]].map(([k, x]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(x)))));
+  $('#facts').replaceChildren(...[['Seats', v.seats], ['Gearbox', v.gearbox], ['Runs on', v.fuel], ['Length', `${v.length.toFixed(2)} m`], ['Carries', v.carry], scanOf(v.id) && ['Shown as scanned', day(scanOf(v.id).date) + ' ' + scanOf(v.id).date.slice(0, 4)]].filter(Boolean).map(([k, x]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(x)))));
   const f = $('#from'), t = $('#to'); f.min = today(); f.value = ui.from; t.min = isDate(ui.from) ? add(ui.from, 1) : today(); t.value = ui.to;
   $('#who').replaceChildren(...store.state.customers.map((c) => h('option', { value: c.id, selected: c.id === me.id }, `${c.name}, ${tierOf(c.points)}`)));
   $('#extras').replaceChildren(...Object.entries(EXTRAS).map(([k, e]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ui.extras.includes(k), onchange: (ev) => { ui.extras = ev.target.checked ? [...ui.extras, k] : ui.extras.filter((x) => x !== k); panel(); } }), h('span', {}, e.label), h('span', { class: 'num' }, `${money(e.perDay)} a day`))));
@@ -230,15 +236,56 @@ $('#pp-print').addEventListener('click', () => print()); $('#pp-shut').addEventL
 
 /* ---------- photographs ---------- */
 let shot = 0, roll = [];
+// Close-ups from the latest scan come first, then photographs of the same model.
+const pictures = (v) => [...(scanOf(v.id)?.shots || []), ...(PHOTOS[v.key] || []).map((p, i) => ({ ...p, src: `assets/photos/${v.key}-${i + 1}.webp` }))];
 function photo(i) {
-  shot = (i + roll.length) % roll.length; const p = roll[shot], key = store.vehicle(ui.view === 'rentals' ? shown || ui.vehicle : ui.vehicle).key, im = $('#ph-img');
-  im.width = p.w; im.height = p.h; im.src = `assets/photos/${key}-${shot + 1}.webp`; im.alt = p.t; $('#ph-cap').textContent = p.t; $('#ph-n').textContent = `${shot + 1} of ${roll.length}`;
-  $('#ph-by').replaceChildren('Photograph by ', h('a', { href: p.page, target: '_blank', rel: 'noopener' }, p.by), ', ', p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.lic) : p.lic.toLowerCase());
+  shot = (i + roll.length) % roll.length; const p = roll[shot], im = $('#ph-img');
+  im.width = p.w; im.height = p.h; im.src = p.src; im.alt = p.t; $('#ph-cap').textContent = p.t; $('#ph-n').textContent = `${shot + 1} of ${roll.length}`;
+  $('#ph-by').replaceChildren(p.date ? `This vehicle on ${day(p.date)} ${p.date.slice(0, 4)}. ` : '', ...(p.by ? ['Photograph by ', h('a', { href: p.page, target: '_blank', rel: 'noopener' }, p.by), ', ', p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.lic) : p.lic.toLowerCase()] : []));
 }
-$('#see').addEventListener('click', () => { stop(); roll = PHOTOS[store.vehicle(ui.view === 'rentals' ? shown || ui.vehicle : ui.vehicle).key] || []; if (!roll.length) return; photo(0); $('#photos').showModal(); });
+$('#see').addEventListener('click', () => { stop(); roll = pictures(store.vehicle(ui.view === 'rentals' ? shown || ui.vehicle : ui.vehicle)); if (!roll.length) return; photo(0); $('#photos').showModal(); });
 $('#ph-prev').addEventListener('click', () => photo(shot - 1)); $('#ph-next').addEventListener('click', () => photo(shot + 1)); $('#ph-shut').addEventListener('click', () => $('#photos').close());
 $('#photos').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') photo(shot - 1); if (e.key === 'ArrowRight') photo(shot + 1); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+
+/* ---------- scans ---------- */
+let sc = null; // the vehicle being scanned: { v, walk, shots, own, busy }
+function tellStage() { for (const v of store.vehicles()) { const x = scanOf(v.id); stage?.setScan(v.key, x && { url: x.url, data: x.data, far: x.far, fit: x.fit, length: x.length || v.length, wide: x.wide || v.wide, seen: x.seen }); } }
+async function newScans(id) { await loadScans(); tellStage(); shown = shown === id ? null : shown; refresh(); }
+function scanDialog(v) {
+  sc = { v, walk: [], shots: [], own: null, busy: false }; $('#sc-title').textContent = `Scan the ${v.name}`; $('#sc-form').reset(); $('#sc-have').textContent = 'One film, or at least 60 pictures.'; $('#sc-shots').replaceChildren(); $('#sc-now').hidden = $('#sc-tip').hidden = $('#sc-turn-l').hidden = true;
+  $('#sc-make').hidden = !helper; $('#sc-none').hidden = helper; $('#sc-own').open = !helper; $('#sc-go').textContent = helper ? 'Make the scan' : 'Show it in the bay'; $('#sc-go').disabled = true; const x = scanOf(v.id); $('#sc-drop').hidden = !(x && (x.own || (helper && x.url.startsWith('api/')))); try { $('#sc-code').value = sessionStorage.getItem('desk') || ''; } catch { /* no storage */ } $('#scan').showModal();
+}
+const scSay = (t, k) => { $('#sc-now').hidden = false; $('#sc-say').textContent = t; const b = $('#sc-bar'); b.hidden = k === false; if (k == null) b.removeAttribute('value'); else if (k !== false) b.value = k; };
+const scReady = () => { $('#sc-go').disabled = sc.busy || !(sc.own || sc.walk.length === 1 && sc.walk[0].type.startsWith('video/') || sc.walk.length >= 20); $('#sc-go').textContent = sc.own || !helper ? 'Show it in the bay' : 'Make the scan'; };
+function walked(files) {
+  const all = [...files], film = all.find((f) => f.type.startsWith('video/')); sc.walk = film ? [film] : all.filter((f) => f.type.startsWith('image/')).slice(0, 380); sc.own = null; const n = sc.walk.length;
+  $('#sc-have').textContent = !n ? 'One film, or at least 60 pictures.' : film ? `A film of ${(film.size / 1e6).toFixed(0)} MB is ready.` : n < 20 ? `${n} ${n === 1 ? 'picture is' : 'pictures are'} too few. Take at least 60.` : `${n} pictures are ready.${n < 60 ? ' With 60 or more the scan comes out better.' : ''}`; scReady();
+}
+$('#sc-film').addEventListener('change', (e) => walked(e.target.files)); $('#sc-walk').addEventListener('change', (e) => walked(e.target.files));
+$('#sc-close').addEventListener('change', (e) => {
+  for (const f of [...e.target.files].filter((x) => x.type.startsWith('image/')).slice(0, 12 - sc.shots.length)) sc.shots.push({ file: f, label: '' }); e.target.value = '';
+  $('#sc-shots').replaceChildren(...sc.shots.map((x, i) => { const url = URL.createObjectURL(x.file); return h('li', {}, h('img', { src: url, alt: '', onload: () => URL.revokeObjectURL(url) }), h('input', { value: x.label, maxlength: '60', placeholder: 'What it shows, such as driver\u2019s seat', 'aria-label': `What close-up ${i + 1} shows`, oninput: (ev) => { x.label = ev.target.value; } })); }));
+});
+async function ownFit() { const { own, v } = sc; own.fit = fitTo(own.read, v.length, own.tip, own.turn); await keep({ vehicle: v.id, data: own.data, fit: own.fit, date: today() }); ui.vehicle = v.id; await newScans(v.id); }
+$('#sc-file').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return; if (f.size > 4e8) return scSay('That file is too large.', false); scSay('Reading the scan', null);
+  try { const { readScan } = await import('./scan.js'), data = await f.arrayBuffer(); sc.own = { data, read: await readScan(data), tip: /\.(ply|splat)$/i.test(f.name) ? 2 : 0, turn: 0 }; fitTo(sc.own.read, sc.v.length, sc.own.tip); $('#sc-tip').hidden = $('#sc-turn-l').hidden = false; scSay('The scan is ready.', false); } catch (x) { sc.own = null; scSay(x.message, false); } scReady();
+});
+$('#sc-tip').addEventListener('click', () => { sc.own.tip = (sc.own.tip + 1) % 4; scSay(`Tipped by ${sc.own.tip * 90} degrees. Show it in the bay to look.`, false); });
+$('#sc-turn').addEventListener('input', (e) => { sc.own.turn = +e.target.value; });
+$('#sc-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); if (sc.busy || $('#sc-go').disabled) return; const mine = sc; mine.busy = true; scReady();
+  try {
+    if (mine.own) { await ownFit(); $('#scan').close(); location.hash = ''; say(`The ${mine.v.name} is in the bay.`); return; }
+    const code = $('#sc-code').value.trim(); if (!code) throw new Error('Enter the desk code. It is shown where the desk was started.');
+    const files = [...mine.walk.map((f) => ({ kind: f.type.startsWith('video/') ? 'video' : 'outside', file: f, label: '' })), ...mine.shots.map((x) => ({ kind: 'close', file: x.file, label: x.label }))];
+    const done = await make({ vehicle: mine.v.id, length: mine.v.length, wide: mine.v.wide, height: mine.v.height, turn: $('#sc-back').checked, files, code, tell: scSay, stopped: () => sc !== mine }); if (!done) return;
+    try { sessionStorage.setItem('desk', code); } catch { /* no storage */ } ui.vehicle = mine.v.id; await newScans(mine.v.id); $('#scan').close(); location.hash = ''; say(`The scan of the ${mine.v.name} is in the bay.`);
+  } catch (x) { if (sc === mine) scSay(x.message, false); } finally { mine.busy = false; if (sc === mine) scReady(); }
+});
+$('#sc-drop').addEventListener('click', async () => { const { v } = sc, x = scanOf(v.id); try { if (x.own) await forget(v.id); else { const r = await fetch(`api/scans/${v.id}`, { method: 'DELETE', headers: { 'X-Desk-Code': $('#sc-code').value.trim() } }); if (!r.ok) throw new Error((await r.json()).error); } await newScans(v.id); $('#scan').close(); say('The scan is removed.'); } catch (y) { scSay(y.message, false); } });
+$('#sc-shut').addEventListener('click', () => $('#scan').close());
 
 /* ---------- desk ---------- */
 function desk() {
@@ -249,9 +296,9 @@ function desk() {
   $('#d-soon').replaceChildren(...(soon.length ? soon.map((b) => row(b, b.from <= t ? btn('Hand over', () => store.handOver(b.id)) : btn('Cancel', () => store.cancel(b.id)))) : [none('No bookings ahead.')]));
   const due = out.filter((b) => b.to <= t).length, go = soon.filter((b) => b.from <= t).length, free = store.vehicles().filter((v) => store.free(v.id, t, add(t, 1))).length;
   $('#d-sum').textContent = `${out.length} out, ${due} due back today, ${go} to hand over, ${free} of ${store.vehicles().length} free now.`;
-  $('#d-veh').replaceChildren(...store.vehicles().map((v) => h('tr', {}, h('th', { scope: 'row' }, h('img', { src: `assets/shots/${v.key}-s.webp`, alt: '', width: '64', height: '40' }), v.name), h('td', {}, TYPES[v.type]), h('td', {}, String(store.marks(v.id).length)),
+  $('#d-veh').replaceChildren(...store.vehicles().map((v) => h('tr', {}, h('th', { scope: 'row' }, h('img', { src: `assets/shots/${v.key}-s.webp`, alt: '', width: '64', height: '40' }), v.name), h('td', {}, String(store.marks(v.id).length)),
     h('td', {}, h('label', { class: 'rate' }, '$', h('input', { type: 'number', min: '1', max: '5000', step: '1', value: String(v.rate), 'aria-label': `Day rate for ${v.name}`, onchange: (e) => { if (!store.setRate(v.id, e.target.value)) { e.target.value = v.rate; say('Enter a rate from 1 to 5,000.'); } } }))),
-    h('td', {}, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !v.off, onchange: (e) => store.setOff(v.id, !e.target.checked) }), h('span', {}, 'On the road'))))));
+    h('td', {}, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !v.off, onchange: (e) => store.setOff(v.id, !e.target.checked) }), h('span', {}, 'On the road'))), h('td', {}, h('button', { type: 'button', class: 'btn small', 'aria-label': `Scan the ${v.name}`, onclick: () => scanDialog(v) }, scanOf(v.id) ? `From ${day(scanOf(v.id).date)}` : 'Scan it')))));
   $('#d-cus').replaceChildren(...store.state.customers.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.name), h('td', {}, tierOf(c.points)), h('td', { class: 'num' }, c.points.toLocaleString('en-US')), h('td', { class: 'num' }, String(B.filter((b) => b.customer === c.id).length)), h('td', { class: 'act' }, c.id === store.state.me ? h('small', {}, 'Renting now') : btn('Rent as', () => store.setMe(c.id))))));
   calendar($('#cal-desk'));
   const R = report(store.vehicles(), B, t), most = Math.max(1, ...R.rows.map((x) => x.out));
@@ -287,6 +334,7 @@ let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) {
 route();
 
 /* ---------- start ---------- */
+const scansReady = loadScans().then(() => refresh());
 (async () => {
   const ready = () => dispatchEvent(new Event('stage:ready'));
   try {
@@ -295,7 +343,7 @@ route();
     await document.fonts.load('800 40px Overpass').catch(() => {});
     const { createStage } = await import('./scene.js');
     stage = await createStage(canvas, { base: 'assets/', small }); window.__stage = stage;
-    stage.resize(); wireStage(); if (!still.matches) stage.view.yaw = 1.25;
+    stage.wake = kick; await scansReady; tellStage(); stage.resize(); wireStage(); if (!still.matches) stage.view.yaw = 1.25;
     await park(ui.view === 'rentals' && ui.rental ? store.booking(ui.rental).vehicle : ui.vehicle);
     if (!small) setTimeout(() => { lotOn = true; fillLot(); }, 600);
   } catch (e) { stage = null; stageEl.classList.add('flat'); console.info('Showing still pictures instead of the 3D view.', e && e.message); }

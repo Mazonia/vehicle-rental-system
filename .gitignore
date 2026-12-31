@@ -2,3 +2,6 @@ target/
 *.class
 .idea/
 *.iml
+scan/tools/
+scan/data/
+__pycache__/

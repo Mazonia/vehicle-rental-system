@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{{csp}}">
 <title>ApexDrive | Rent a car, truck or motorcycle after walking round it</title>
-<meta name="description" content="ApexDrive is a vehicle rental demo. Walk round eight vehicles in a real rooftop car park, see the price for your dates, note scratches before you take the keys, and run the fleet from the desk.">
+<meta name="description" content="ApexDrive is a vehicle rental demo. Walk round nine vehicles in a real rooftop car park, see the price for your dates, note scratches before you take the keys, and run the fleet from the desk.">
 <link rel="canonical" href="https://mazonia.github.io/vehicle-rental-system/">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#ffffff">
@@ -15,14 +15,14 @@
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://mazonia.github.io/vehicle-rental-system/">
 <meta property="og:title" content="ApexDrive | Walk round it before you rent it">
-<meta property="og:description" content="A vehicle rental demo: eight vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
+<meta property="og:description" content="A vehicle rental demo: nine vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
 <meta property="og:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A silver saloon parked between painted lines on a rooftop car park">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ApexDrive | Walk round it before you rent it">
-<meta name="twitter:description" content="A vehicle rental demo: eight vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
+<meta name="twitter:description" content="A vehicle rental demo: nine vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
 <meta name="twitter:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
 <link rel="sitemap" type="application/xml" href="https://mazonia.github.io/vehicle-rental-system/sitemap.xml">
 <script type="application/ld+json">
@@ -37,7 +37,7 @@
   "operatingSystem": "Any, in a web browser",
   "description": "A vehicle rental demo: walk round cars, trucks and motorcycles in a rooftop car park, see the price for your dates, mark the condition of the bodywork, and manage bookings from a desk.",
   "featureList": [
-    "Eight vehicles to walk round from every side",
+    "Nine vehicles to walk round, one of them scanned from a real car",
     "Price by date with long-rental, truck and member rules",
     "Condition sheet marked on the vehicle at pick-up and return",
     "Two vehicles side by side, and the view from the driver's seat",
@@ -108,16 +108,30 @@
   <div class="card"><h2>Booked</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">For</th><th scope="col">From</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-soon"></tbody></table></div></div></div>
   <div class="card"><h2>Calendar</h2><div id="cal-desk" class="cal"></div></div>
   <div class="card"><h2>The last 90 days</h2><p id="d-rep-sum" class="quiet"></p><div class="scroll"><table id="d-rep"><thead><tr><th scope="col">Vehicle</th><th scope="col">Days out</th><th scope="col" class="num">Rentals finished</th><th scope="col" class="num">Taken</th></tr></thead><tbody></tbody></table></div></div>
-  <div class="two uneven"><div class="card"><h2>Vehicles</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">Class</th><th scope="col">Marks</th><th scope="col">Day rate</th><th scope="col">Status</th></tr></thead><tbody id="d-veh"></tbody></table></div></div>
+  <div class="two uneven"><div class="card"><h2>Vehicles</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">Marks</th><th scope="col">Day rate</th><th scope="col">Status</th><th scope="col">3D scan</th></tr></thead><tbody id="d-veh"></tbody></table></div></div>
   <div class="card"><h2>Customers</h2><div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Tier</th><th scope="col" class="num">Points</th><th scope="col" class="num">Rentals</th><th></th></tr></thead><tbody id="d-cus"></tbody></table></div>
     <form id="add-customer" class="inline"><label>New customer<input id="c-name" maxlength="60" autocomplete="off" placeholder="Full name"></label><button class="btn">Add</button></form></div></div>
 </section>
 </main>
 <dialog id="photos" aria-labelledby="ph-cap"><figure><img id="ph-img" alt=""><figcaption><span id="ph-cap"></span><small id="ph-by"></small></figcaption></figure><div class="ph-bar"><button type="button" class="btn" id="ph-prev">Previous</button><span id="ph-n"></span><button type="button" class="btn" id="ph-next">Next</button><button type="button" class="btn dark" id="ph-shut">Close</button></div></dialog>
 <dialog id="paper" aria-labelledby="pp-title"><div id="sheet"></div><div class="ph-bar"><button type="button" class="btn go" id="pp-print">Print</button><button type="button" class="btn" id="pp-shut">Close</button></div></dialog>
+<dialog id="scan" aria-labelledby="sc-title"><form id="sc-form" novalidate>
+  <div class="sc-body"><h2 id="sc-title">Scan</h2><p class="quiet">Visitors then walk round this very vehicle, with the scratches it has today.</p>
+  <div id="sc-make">
+    <ol class="sc-how"><li>Start at the front and walk once round it, two steps away, for about a minute.</li><li>Keep the whole vehicle and some of the ground in the picture.</li><li>Choose daylight without hard sun, and leave room on every side.</li></ol>
+    <div class="sc-pick"><label class="btn">Film it now<input type="file" id="sc-film" accept="video/*" capture="environment"></label><label class="btn">Choose a film or pictures<input type="file" id="sc-walk" accept="video/*,image/jpeg,image/png,image/webp" multiple></label></div><p id="sc-have" class="quiet">One film, or at least 60 pictures.</p>
+    <label class="check"><input type="checkbox" id="sc-back"><span>I started at the back</span></label>
+    <div class="sc-pick"><label class="btn">Add close-ups<input type="file" id="sc-close" accept="image/jpeg,image/png,image/webp" multiple></label><span class="quiet">Seats, dashboard, boot and any damage</span></div><ul id="sc-shots"></ul>
+    <label>Desk code<input id="sc-code" autocomplete="off" spellcheck="false" maxlength="12"></label>
+  </div>
+  <p id="sc-none">Building a scan takes a computer with a graphics card, and this public page has none behind it. <a href="https://github.com/Mazonia/vehicle-rental-system/tree/main/scan#readme">Run the desk on your own computer</a> and a film from your phone becomes a scan there.</p>
+  <details id="sc-own"><summary>Open a scan made elsewhere</summary><p class="quiet">Scanning apps for phones can save one as .ply, .spz or .splat. It stays in this browser.</p><div class="sc-pick"><label class="btn">Choose the file<input type="file" id="sc-file" accept=".ply,.spz,.splat"></label><button type="button" class="btn" id="sc-tip" hidden>Stand it up</button><label id="sc-turn-l" hidden>Turn it<input type="range" id="sc-turn" min="0" max="355" step="5" value="0"></label></div></details>
+  <div id="sc-now" role="status" hidden><p id="sc-say"></p><progress id="sc-bar" max="1"></progress></div></div>
+  <div class="ph-bar"><button class="btn go" id="sc-go">Make the scan</button><button type="button" class="btn" id="sc-drop" hidden>Remove the scan</button><button type="button" class="btn" id="sc-shut">Close</button></div>
+</form></dialog>
 <footer>
   <p>ApexDrive is a demonstration by <a href="https://github.com/Mazonia">Mazonia</a>. The customers and bookings are samples, and everything you change stays in this browser. <a href="https://github.com/Mazonia/vehicle-rental-system">Source code</a></p>
-  <details><summary>Picture credits</summary><p>Car park photograph: Rooftop Day by Greg Zaal, Poly Haven, CC0. Vehicle models from Sketchfab, licensed CC BY 4.0, reduced and recoloured here: {{credits}}. Photographs of real vehicles from Wikimedia Commons, each credited where it is shown. Concrete grain: Concrete Floor 02, Poly Haven, CC0. Typeface: Overpass, SIL Open Font Licence.</p></details>
+  <details><summary>Picture credits</summary><p>Car park photograph: Rooftop Day by Greg Zaal, Poly Haven, CC0. Vehicle models from Sketchfab, licensed CC BY 4.0, reduced and recoloured here: {{credits}}. Opel Rekord: scanned from <a href="https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm">a film by Artyom Svetlov</a>, CC BY 4.0, with the street and the number plates taken out. Photographs of real vehicles from Wikimedia Commons, each credited where it is shown. Concrete grain: Concrete Floor 02, Poly Haven, CC0. Typeface: Overpass, SIL Open Font Licence.</p></details>
 </footer>
 <script type="module" src="assets/app.js?{{v}}"></script>
 </body>

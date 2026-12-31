@@ -11,13 +11,13 @@ const PAST = [
   ['C001', 'K2', 88, 85], ['T001', 'K3', 86, 77, 'cover'], ['M001', 'K4', 84, 82], ['T004', 'K2', 80, 78, 'cover'], ['C002', 'K3', 79, 74, 'gps'], ['T003', 'K1', 73, 71],
   ['M002', 'K4', 70, 66], ['C001', 'K4', 68, 60], ['T002', 'K2', 63, 59], ['T001', 'K2', 61, 54, 'cover'], ['M001', 'K1', 57, 55, 'cover'], ['C002', 'K2', 52, 49],
   ['T004', 'K3', 50, 47, 'cover'], ['T002', 'K3', 43, 40], ['C001', 'K3', 41, 30], ['T003', 'K2', 38, 35], ['T001', 'K4', 33, 29], ['M002', 'K3', 27, 25],
-  ['T004', 'K4', 24, 21, 'cover'], ['C002', 'K1', 20, 16, 'cover'], ['M001', 'K2', 15, 12], ['C001', 'K2', 11, 6], ['T002', 'K4', 9, 6],
+  ['T004', 'K4', 24, 21, 'cover'], ['C002', 'K1', 20, 16, 'cover'], ['M001', 'K2', 15, 12], ['C001', 'K2', 11, 6], ['T002', 'K4', 9, 6], ['C003', 'K4', 46, 42],
 ];
 export function past(t = today()) {
   return PAST.map(([vehicle, customer, a, z, extra], i) => {
     const v = byId(vehicle), extras = extra ? [extra] : [], q = quote({ type: v.type, rate: v.rate, days: a - z, extras });
     const found = SEEDED(t)[vehicle]?.filter((m) => m.since === add(t, -z)) || [];
-    return { id: 1018 + i, vehicle, customer, from: add(t, -a), to: add(t, -z), status: 'returned', extras, lines: q.lines, total: q.total, marksOut: [], marksIn: found };
+    return { id: 1017 + i, vehicle, customer, from: add(t, -a), to: add(t, -z), status: 'returned', extras, lines: q.lines, total: q.total, marksOut: [], marksIn: found };
   });
 }
 const SEEDED = (t) => ({
