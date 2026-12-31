@@ -111,11 +111,13 @@ export function buildScan(s, fit = {}) {
   });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 1;
   const worker = new Worker(URL.createObjectURL(new Blob([`(${sorter})()`], { type: 'text/javascript' }))); worker.postMessage({ pos });
-  let busy = false, last = null, first = null; const dir = new THREE.Vector3(), started = new Promise((ok) => { first = ok; });
+  let busy = false, last = null, first = null, sorted = null; const dir = new THREE.Vector3(), started = new Promise((ok) => { first = ok; });
   mesh.userData = {
     box, count: n, started, onsort: null,
     // Asks for a new order when the view has turned enough; the old one is shown until it arrives.
     view(camera) { dir.set(0, 0, -1).transformDirection(camera.matrixWorld); if (busy || (last && last.dot(dir) > 0.9997)) return; busy = true; last = dir.clone(); worker.postMessage({ dir: dir.toArray() }); },
+    // Whether the order on screen is the one this view needs.
+    settled(camera) { return !!sorted && sorted.dot(dir.set(0, 0, -1).transformDirection(camera.matrixWorld)) > 0.9997; },
     screen(w, h) { mat.uniforms.screen.value.set(w, h); },
     // Surfaces are many faint layers. Going along the ray, the point where they add up to half solid is what a finger touches.
     pick(ray) {
@@ -126,6 +128,6 @@ export function buildScan(s, fit = {}) {
     },
     dispose() { worker.terminate(); g.dispose(); mat.dispose(); tex.dispose(); },
   };
-  worker.onmessage = (ev) => { id.array.set(ev.data); id.needsUpdate = true; g.instanceCount = n; busy = false; first(); mesh.userData.onsort?.(); };
+  worker.onmessage = (ev) => { id.array.set(ev.data); id.needsUpdate = true; g.instanceCount = n; busy = false; sorted = last; first(); mesh.userData.onsort?.(); };
   return mesh;
 }

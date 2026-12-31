@@ -60,3 +60,14 @@ test('the desk report counts days inside the window only', () => {
   const r = report(v, [b(-95, -85, 'returned', 100), b(-10, -4, 'returned', 200), b(-2, 3, 'out', 50), b(5, 9, 'booked', 70)], t).rows[0];
   assert.equal(r.out, 5 + 6 + 2); assert.equal(r.taken, 300); assert.equal(r.rentals, 2);
 });
+const ROLLA = { type: 'Car', name: ' Toyota <Corolla> ', year: '2019', rate: '60', seats: '5', gearbox: 'Manual', fuel: 'Petrol', length: '4.63', carry: '' };
+test('a vehicle added in the admin can be rented and survives a reload and a reset', () => {
+  const b = box(), s = createStore(b), t = today(), { vehicle: v } = s.addVehicle(ROLLA); assert.equal(v.id, 'C101'); assert.equal(v.name, 'Toyota Corolla'); assert.ok(v.own && v.wide > 1.5 && v.height > 1);
+  assert.ok(s.book({ vehicle: v.id, from: t, to: add(t, 2), extras: [] }).booking); assert.equal(s.removeVehicle(v.id), false);
+  const again = createStore(b); assert.equal(again.vehicle('C101').rate, 60); again.reset(); assert.ok(again.vehicle('C101')); assert.equal(again.addVehicle(ROLLA).vehicle.id, 'C102');
+  assert.equal(again.removeVehicle('C101'), true); assert.equal(again.vehicle('C101'), undefined); assert.equal(again.removeVehicle('C001'), false);
+});
+test('a vehicle form with nonsense in it is refused', () => {
+  const s = createStore(box()); for (const x of [{ name: 'x' }, { type: '__proto__' }, { rate: '' }, { rate: 1e9 }, { year: '19' }, { seats: 0 }, { length: 'NaN' }, { fuel: 'Coal' }]) assert.ok(s.addVehicle({ ...ROLLA, ...x }).error, JSON.stringify(x)); assert.equal(s.vehicles().length, 9);
+  const raw = JSON.parse(JSON.stringify(seed())); raw.added = [{ ...ROLLA, id: 'C001' }, { ...ROLLA, id: 'T101' }, { ...ROLLA, id: '../x' }, 7, null]; assert.deepEqual(clean(raw).added, []);
+});

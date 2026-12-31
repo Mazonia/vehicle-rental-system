@@ -2,6 +2,13 @@
   "name": "apexdrive-web",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs", "test": "node --test test/" },
-  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "qrcode-generator": "2.0.4",
+    "three": "0.188.0"
+  }
 }

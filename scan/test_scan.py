@@ -46,6 +46,7 @@ class Film(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d); out = d / 'out'; out.mkdir(); subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=10:duration=3', '-pix_fmt', 'yuv420p', '-f', 'mp4', str(d / '0.in')], check=True); self.assertGreater(make.frames(d / '0.in', out), 20)
             subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-i', str(d / '0.in'), '-c', 'copy', str(d / 'part.ts')], check=True)
+            live = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-i', str(d / '0.in'), '-c:v', 'libvpx', '-f', 'webm', '-live', '1', '-'], check=True, capture_output=True).stdout; (d / 'live.in').write_bytes(live); self.assertAlmostEqual(make.seconds(d / 'live.in'), 3, delta=.3); self.assertGreater(make.frames(d / 'live.in', out), 20)  # as a browser records it, without a length
             (d / 'list.m3u8').write_text('#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXTINF:3,\npart.ts\n#EXT-X-ENDLIST\n'); (d / 'text.in').write_text('no film')
             for name in ('list.m3u8', 'text.in'):
                 with self.assertRaises(make.ScanError): make.frames(d / name, out)
@@ -78,63 +79,96 @@ class Desk(unittest.TestCase):
         def fake(source, out, length, work, wide=None, height=None, turn=0, tell=print):
             if cls.trouble: raise cls.trouble
             tell('Building the 3D scan'); Path(out).write_bytes(b'scan'); return {'length': length, 'wide': 1.7, 'height': 1.4}
-        cls.patch = mock.patch.object(make, 'run', fake); cls.patch.start(); cls.server = serve.Server(('127.0.0.1', 0)); cls.port = cls.server.server_address[1]; threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.patch = [mock.patch.object(make, 'run', fake), mock.patch.object(serve, 'ready', lambda: cls.tools)]; [x.start() for x in cls.patch]; cls.tools = True; cls.server = serve.Server(('127.0.0.1', 0)); cls.port = cls.server.server_address[1]; threading.Thread(target=cls.server.serve_forever, daemon=True).start(); cls.cookie = cls.signin(cls)
 
     @classmethod
-    def tearDownClass(cls): cls.server.shutdown(); cls.server.server_close(); cls.patch.stop(); cls.dir.cleanup()
+    def tearDownClass(cls): cls.server.shutdown(); cls.server.server_close(); [x.stop() for x in cls.patch]; cls.dir.cleanup()
 
-    def setUp(self): self.server.desk.wrong.clear(); type(self).trouble = None
+    def setUp(self): self.server.desk.wrong.clear(); type(self).trouble = None; type(self).tools = True; self.raw = jpeg()
 
-    def ask(self, method, path, body=None, code=True, **head):
-        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10); h = {'X-Desk-Code': self.server.desk.code} if code is True else {'X-Desk-Code': code} if code else {}
+    def ask(self, method, path, body=None, signed=True, **head):
+        c = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10); h = {'Cookie': f'other=1; {self.cookie}'} if signed else {}
         c.request(method, path, json.dumps(body) if isinstance(body, (dict, list)) else body, {**h, **{k.replace('_', '-'): v for k, v in head.items()}}); r = c.getresponse(); data = r.read(); c.close()
         return r.status, (json.loads(data) if 'json' in (r.getheader('Content-Type') or '') else data), r
 
-    def order(self, pics=2, **more):
-        self.raw = jpeg(); files = [{'kind': 'outside', 'size': len(self.raw)}] * pics + [{'kind': 'close', 'size': len(self.raw), 'label': '<b>Seat</b>\n'}]; return {'vehicle': 'C001', 'length': 4.6, 'files': files, **more}
+    def signin(self, key=None): r = Desk.ask(self, 'GET', f'/enter?key={key or self.server.desk.link()}', signed=False)[2]; return (r.getheader('Set-Cookie') or '').split(';')[0]
+
+    def order(self, pics=8, **more): return {'vehicle': 'C001', 'length': 4.6, 'files': [{'kind': 'outside', 'size': len(self.raw)}] * pics + [{'kind': 'close', 'size': len(self.raw), 'label': '<b>Seat</b>\n'}], **more}
+
+    def send(self, order, raws=None):
+        status, r, _ = self.ask('POST', '/api/jobs', order); self.assertEqual(status, 201, r); job = r['job']
+        for i in range(len(order['files'])): self.assertEqual(self.ask('PUT', f'/api/jobs/{job}/{i}', raws[i] if raws else self.raw)[0], 200)
+        self.assertEqual(self.ask('POST', f'/api/jobs/{job}/start')[0], 202); return job
 
     def finish(self, job):
-        for _ in range(200):
-            j = self.ask('GET', f'/api/jobs/{job}')[1]
+        for _ in range(500):
+            j = next(j for j in self.ask('GET', '/api/jobs')[1] if j['job'] == job)
             if j['state'] in ('done', 'failed'): return j
             time.sleep(.02)
         raise AssertionError('the job never ended')
 
-    def test_pictures_become_a_scan_and_leave_nothing_behind(self):
-        status, r, _ = self.ask('POST', '/api/jobs', self.order()); self.assertEqual(status, 201); job = r['job']; self.assertEqual(self.ask('POST', f'/api/jobs/{job}/start')[0], 400)
-        for i in range(3): self.assertEqual(self.ask('PUT', f'/api/jobs/{job}/{i}', self.raw)[0], 200)
-        self.assertEqual(self.ask('POST', f'/api/jobs/{job}/start')[0], 202); self.assertEqual(self.finish(job)['state'], 'done'); scan = next(s for s in self.ask('GET', '/api/scans')[1] if s['vehicle'] == 'C001')
-        self.assertEqual(self.ask('GET', '/' + scan['file'])[1], b'scan'); self.assertNotIn('<', scan['shots'][0]['t']); self.assertEqual(self.ask('GET', '/' + scan['shots'][0]['file'])[0], 200); time.sleep(.1); self.assertFalse((serve.DATA / 'jobs' / job).exists())
-        self.assertEqual(self.ask('DELETE', '/api/scans/C001', code='WRONG')[0], 401); self.assertEqual(self.ask('DELETE', '/api/scans/C001')[0], 200); self.assertEqual(self.ask('GET', '/api/scans')[1], [])
+    def scan(self, v='C001'): return next((s for s in self.ask('GET', '/api/scans')[1] if s['vehicle'] == v), None)
+
+    def test_pictures_go_on_the_page_and_leave_nothing_behind(self):
+        job = self.send(self.order(closed=True)); j = self.finish(job); self.assertEqual((j['state'], j['film'], j['model']), ('done', True, False)); s = self.scan(); self.assertEqual((len(s['turn']), s['closed'], 'file' in s), (8, True, False))
+        for f in (s['turn'][0], s['shots'][0]['file']): self.assertEqual(self.ask('GET', '/' + f, signed=False)[0], 200)
+        self.assertNotIn('<', s['shots'][0]['t']); time.sleep(.1); self.assertFalse((serve.DATA / 'jobs' / job).exists())
+        self.assertEqual(self.ask('DELETE', '/api/scans/C001', signed=False)[0], 401); self.assertEqual(self.ask('DELETE', '/api/scans/C001')[0], 200); self.assertIsNone(self.scan()); self.assertEqual(self.ask('GET', '/' + s['turn'][0])[0], 404)
+
+    def test_twenty_pictures_also_become_a_model(self):
+        self.finish(self.send(self.order(20, vehicle='T001'))); s = self.scan('T001'); self.assertEqual(self.ask('GET', '/' + s['file'])[1], b'scan'); self.assertEqual(len(s['turn']), 20)
+        type(self).tools = False; self.assertFalse(self.finish(self.send(self.order(20, vehicle='T001')))['model']); s = self.scan('T001'); self.assertNotIn('file', s); self.assertEqual(len(s['turn']), 20)
+
+    def test_a_film_that_gives_no_model_still_shows(self):
+        type(self).trouble = make.ScanError('Walk more slowly.'); j = self.finish(self.send(self.order(20, vehicle='T002'))); self.assertEqual((j['state'], j['film'], j['step']), ('failed', True, 'Walk more slowly.')); self.assertEqual(len(self.scan('T002')['turn']), 20)
+
+    def test_a_film_alone_is_taken_apart_here(self):
+        import imageio_ffmpeg, subprocess
+        film = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x120:rate=30:duration=4', '-c:v', 'libvpx', '-f', 'webm', '-'], check=True, capture_output=True).stdout; o = self.order(vehicle='T003', files=[{'kind': 'video', 'size': len(film)}]); self.assertEqual(self.finish(self.send(o, [film]))['state'], 'done'); self.assertGreater(len(self.scan('T003')['turn']), 40)
+        o['files'] = [{'kind': 'video', 'size': len(film)}] + [{'kind': 'turn', 'size': len(self.raw)}] * 9; self.finish(self.send(o, [film] + [self.raw] * 9)); self.assertEqual(len(self.scan('T003')['turn']), 9)
 
     def test_camera_data_is_dropped(self):
-        exif = Image.Exif(); exif[0x010F] = 'SECRETMAKER'; raw = jpeg(exif=exif); self.assertIn(b'SECRETMAKER', raw); o = self.order(); o['files'] = [{'kind': 'outside', 'size': len(raw)}, {'kind': 'close', 'size': len(raw)}]; o['vehicle'] = 'M001'; job = self.ask('POST', '/api/jobs', o)[1]['job']
-        for i in range(2): self.ask('PUT', f'/api/jobs/{job}/{i}', raw)
-        self.ask('POST', f'/api/jobs/{job}/start'); self.finish(job); shot = next((serve.DATA / 'scans').glob('M001*.jpg')).read_bytes(); self.assertNotIn(b'SECRETMAKER', shot); self.ask('DELETE', '/api/scans/M001')
+        exif = Image.Exif(); exif[0x010F] = 'SECRETMAKER'; raw = jpeg(exif=exif); self.assertIn(b'SECRETMAKER', raw); self.finish(self.send(self.order(vehicle='M001', files=[{'kind': k, 'size': len(raw)} for k in ['outside'] * 8 + ['close']]), [raw] * 9)); all_ = list((serve.DATA / 'scans').glob('M001*.jpg')); self.assertEqual(len(all_), 9)
+        for f in all_: self.assertNotIn(b'SECRETMAKER', f.read_bytes())
 
     def test_a_file_that_is_no_picture_fails_politely(self):
-        o = self.order(); o['files'] = [{'kind': 'outside', 'size': 9}]; job = self.ask('POST', '/api/jobs', o)[1]['job']; self.ask('PUT', f'/api/jobs/{job}/0', b'<script/>'); self.ask('POST', f'/api/jobs/{job}/start'); j = self.finish(job); self.assertEqual(j['state'], 'failed'); self.assertIn('could not be read', j['step'])
+        j = self.finish(self.send(self.order(vehicle='M002', files=[{'kind': 'outside', 'size': 9}] * 8), [b'<script/>'] * 8)); self.assertEqual((j['state'], j['film']), ('failed', False)); self.assertIn('could not be read', j['step'])
 
-    def test_the_reason_for_a_failed_scan_is_told(self):
-        type(self).trouble = make.ScanError('Walk more slowly.'); o = self.order(1); job = self.ask('POST', '/api/jobs', o)[1]['job']
-        for i in range(2): self.ask('PUT', f'/api/jobs/{job}/{i}', self.raw)
-        self.ask('POST', f'/api/jobs/{job}/start'); self.assertEqual(self.finish(job)['step'], 'Walk more slowly.')
+    def test_a_sign_in_link_ends(self):
+        desk = self.server.desk; key = desk.link(); r = self.ask('GET', f'/enter?key={key}&to=C001', signed=False)[2]; self.assertEqual((r.status, r.getheader('Location')), (303, '/#admin/film/C001')); cookie = r.getheader('Set-Cookie')
+        for word in ('HttpOnly', 'SameSite=Strict', 'Max-Age'): self.assertIn(word, cookie)
+        self.assertNotIn(key, json.dumps([desk.links, list(desk.sessions)])); self.assertNotIn(cookie.split('=')[1].split(';')[0], json.dumps(list(desk.sessions)))
+        self.assertTrue(self.signin(key)); self.assertTrue(self.signin(key)); self.assertFalse(self.signin(key)); old = desk.link(); desk.links[serve.hashed(old)][0] = time.time() - 1; self.assertFalse(self.signin(old))
+        self.assertNotIn('evil', str(self.ask('GET', f'/enter?key={desk.link()}&to=//evil', signed=False)[2].getheaders())); self.assertTrue(self.ask('GET', '/api/me')[1]['in']); self.assertFalse(self.ask('GET', '/api/me', signed=False)[1]['in'])
+        h = serve.hashed(self.cookie.split('=')[1]); keep = desk.sessions[h]; desk.sessions[h] = time.time() - 1; self.assertEqual(self.ask('GET', '/api/jobs')[0], 401); desk.sessions[h] = keep
 
-    def test_the_code_is_needed_and_guessing_is_stopped(self):
-        for method, path in (('POST', '/api/jobs'), ('PUT', '/api/jobs/' + 'a' * 22 + '/0'), ('DELETE', '/api/scans/C001')): self.assertEqual(self.ask(method, path, code=None)[0], 401)
-        for _ in range(5): self.assertEqual(self.ask('POST', '/api/jobs', {}, code='AAAAAAAA')[0], 401)
-        self.assertEqual(self.ask('POST', '/api/jobs', self.order())[0], 429)
+    def test_changes_need_a_sign_in_and_guessing_is_stopped(self):
+        for method, path in (('POST', '/api/jobs'), ('POST', '/api/vehicles'), ('POST', '/api/phone'), ('PUT', '/api/jobs/' + 'a' * 22 + '/0'), ('DELETE', '/api/scans/C001'), ('DELETE', '/api/vehicles/C101'), ('GET', '/api/jobs')): self.assertEqual(self.ask(method, path, signed=False)[0], 401, path)
+        for _ in range(8): self.assertEqual(self.ask('GET', '/enter?key=' + 'a' * 32, signed=False)[0], 401)
+        self.assertEqual(self.ask('GET', f'/enter?key={self.server.desk.link()}', signed=False)[0], 429)
+
+    def test_vehicles_are_shared_and_checked(self):
+        good = {'type': 'Car', 'name': ' Toyota <b>Corolla\n', 'year': 2019, 'rate': 60, 'seats': 5, 'gearbox': 'Manual', 'fuel': 'Petrol', 'length': 4.63, 'carry': '', 'id': 'X', 'extra': 1}; status, v, _ = self.ask('POST', '/api/vehicles', good); self.assertEqual((status, v['id'], v['name']), (201, 'C101', 'Toyota b Corolla')); self.assertNotIn('extra', v)
+        for bad in ({'name': 'x'}, {'type': 'Boat'}, {'rate': 0}, {'rate': '60'}, {'rate': True}, {'year': 19.5}, {'seats': 0}, {'length': 99}, {'fuel': 'Coal'}, {'length': float('nan')}): self.assertEqual(self.ask('POST', '/api/vehicles', {**good, **bad})[0], 400, bad)
+        self.finish(self.send(self.order(vehicle='C101'))); self.assertEqual(self.ask('GET', '/api/vehicles', signed=False)[1], [v]); self.assertEqual(self.ask('DELETE', '/api/vehicles/C101')[0], 200); self.assertEqual(self.ask('GET', '/api/vehicles')[1], []); self.assertIsNone(self.scan('C101'))
+        (serve.DATA / 'fleet.json').write_text('[{"id":"../x"},5,{"id":"C102","type":"Car"}]'); self.assertEqual(self.ask('GET', '/api/vehicles')[1], [])
+
+    def test_a_phone_is_invited_by_this_computer_only(self):
+        with mock.patch.object(serve, 'lan_address', lambda: '127.0.0.2'):
+            status, r, _ = self.ask('POST', '/api/phone', {'vehicle': 'C001'}); self.assertEqual(status, 200); self.assertRegex(r['url'], r'^http://127\.0\.0\.2:\d+/enter\?key=[\w-]{32}&to=C001$'); self.assertNotIn('to=', self.ask('POST', '/api/phone', {'vehicle': 'x&y'})[1]['url'])
+            with mock.patch.object(serve.Page, 'here', lambda s: False): self.assertEqual(self.ask('POST', '/api/phone', {})[0], 403)
+        self.server.desk.phone.shutdown(); self.server.desk.phone.server_close(); self.server.desk.phone = None
 
     def test_other_web_pages_are_kept_out(self):
         self.assertEqual(self.ask('POST', '/api/jobs', self.order(), Origin='https://example.com')[0], 403); self.assertEqual(self.ask('POST', '/api/jobs', self.order(), Origin='null')[0], 403); self.assertEqual(self.ask('GET', '/', Host='example.com')[0], 421); self.assertEqual(self.ask('DELETE', '/api/scans/C001', Host='example.com')[0], 403)
 
     def test_only_the_site_itself_is_served(self):
-        for path in ('/scan/serve.py', '/.git/config', '/assets/../README.md', '/assets/..%2f..%2fREADME.md', '/assets/..\\README.md', '//etc/passwd', '/C:/Windows/win.ini', '/assets', '/api/scan/../../serve.py', '/api/scan/C001.json', '/web/package.json'): self.assertEqual(self.ask('GET', path)[0], 404, path)
+        for path in ('/scan/serve.py', '/.git/config', '/assets/../README.md', '/assets/..%2f..%2fREADME.md', '/assets/..\\README.md', '//etc/passwd', '/C:/Windows/win.ini', '/assets', '/api/scan/../../serve.py', '/api/scan/C001.json', '/web/package.json', '/scan/data/fleet.json'): self.assertEqual(self.ask('GET', path)[0], 404, path)
         status, page, r = self.ask('GET', '/'); self.assertEqual(status, 200); self.assertIn(b'name="scan-helper"', page); self.assertEqual(r.getheader('X-Content-Type-Options'), 'nosniff')
 
     def test_bad_orders_are_refused(self):
-        one = {'kind': 'video', 'size': 10}
-        for bad in ([], {}, self.order(vehicle='../x'), self.order(length=0), self.order(length=True), self.order(length='4'), self.order(height=90), self.order(files=[]), self.order(files=[one, one]), self.order(files=[one, {'kind': 'outside', 'size': 5}]), self.order(files=[{'kind': 'exe', 'size': 5}]), self.order(files=[{'kind': 'video', 'size': 10 ** 12}]), self.order(files=[{'kind': 'close', 'size': 5}]), self.order(files=[one] + [{'kind': 'close', 'size': 5}] * 13), self.order(files=[{'kind': 'outside', 'size': -1}])): self.assertEqual(self.ask('POST', '/api/jobs', bad)[0], 400, bad)
+        one, pic, close = ({'kind': k, 'size': 10} for k in ('video', 'outside', 'close'))
+        for bad in ([], {}, self.order(vehicle='../x'), self.order(length=0), self.order(length=True), self.order(length='4'), self.order(height=90), self.order(files=[]), self.order(7), self.order(files=[one, one]), self.order(files=[one, pic]), self.order(files=[{'kind': 'exe', 'size': 5}]), self.order(files=[{'kind': 'video', 'size': 10 ** 12}]), self.order(files=[close]), self.order(files=[one] + [close] * 13), self.order(files=[one] + [{'kind': 'turn', 'size': 5}] * 73), self.order(files=[{'kind': 'turn', 'size': 5}] * 9), self.order(files=[{'kind': 'outside', 'size': -1}] * 8)): self.assertEqual(self.ask('POST', '/api/jobs', bad)[0], 400, bad)
         self.assertEqual(self.ask('POST', '/api/jobs', b'{oops')[0], 400); self.assertEqual(self.ask('POST', '/api/jobs', b'x' * 100_001)[0], 413); self.assertEqual(self.ask('POST', '/api/jobs', b'NaN')[0], 400)
 
     def test_a_file_must_be_the_size_that_was_announced(self):

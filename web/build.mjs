@@ -12,7 +12,7 @@ await build({ entryPoints: ['src/app.css'], bundle: true, minify: true, outdir: 
 const boot = (await readFile('src/boot.html', 'utf8')).trim(), sha = (t) => `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
 const inline = [...boot.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => sha(m[1]));
 const styles = [...boot.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => sha(m[1]));
-const csp = ["default-src 'none'", `script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')}`, `style-src 'self' ${styles.join(' ')}`, "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self' data: blob:", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'self'"].join('; ');
+const csp = ["default-src 'none'", `script-src 'self' 'wasm-unsafe-eval' ${inline.join(' ')}`, `style-src 'self' ${styles.join(' ')}`, "img-src 'self' data: blob:", "media-src 'self' blob:", "font-src 'self'", "connect-src 'self' data: blob:", "worker-src 'self' blob:", "base-uri 'none'", "form-action 'self'"].join('; ');
 const v = createHash('sha256').update(await readFile(out + 'app.js')).update(await readFile(out + 'app.css')).digest('hex').slice(0, 10);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fleet = FLEET.map((f) => `<li><span class="veh"><img src="assets/shots/${f.key}-s.webp" alt="" width="240" height="150"><b>${esc(f.name)}</b><span>$${f.rate} a day</span></span></li>`).join('');

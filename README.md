@@ -1,6 +1,6 @@
 # ApexDrive
 
-A vehicle rental system written in object-oriented Java, with a browser demo. The demo lets you walk round each vehicle in a rooftop car park, book it for real dates, mark its scratches on the bodywork before you take the keys, and run the fleet from a desk.
+A vehicle rental system written in object-oriented Java, with a browser demo. The demo lets you walk round each vehicle in a rooftop car park, book it for real dates, mark its scratches on the bodywork before you take the keys, and run the fleet from an admin.
 
 [Open the browser demo](https://mazonia.github.io/vehicle-rental-system/)
 
@@ -28,18 +28,28 @@ A vehicle rental system written in object-oriented Java, with a browser demo. Th
 - Prices follow the Java rules: 10% off a car after seven days, one $50 charge for a truck, then the Silver or Gold discount.
 - A booking cannot overlap another one. A three-week calendar shows what is free.
 - The condition sheet keeps the marks that were there before the rental apart from new ones.
-- The desk hands vehicles over, takes them back, changes day rates and adds customers. It also shows how many days each vehicle was out in the last 90 days and what it brought in.
-- Every rental has an agreement that can be printed, with the price lines and the marks on the vehicle.
+- The admin hands vehicles over, takes them back, adds vehicles and customers and changes day rates. It also shows how many days each vehicle was out in the last 90 days and what it brought in.
+- Every rental has an agreement that prints on one A4 page: the price, the vehicle from every side with its marks numbered, and room for readings, notes and signatures.
 
 ![The view from the driver's seat of the Volvo S90](.github/readme/driver-seat.webp)
 
+![A printed rental agreement](.github/readme/agreement.webp)
+
 The demo runs on its own and does not call the Java code. Its data is made up and stays in the visitor's browser, so it has no accounts, and the public page has no server behind it. Where 3D graphics are missing or data saving is on, it shows still pictures instead.
 
-## Scan your own vehicle
+## The admin
 
-Film a parked vehicle with a phone while walking once round it, and `scan/` turns the film into a 3D scan that stands in the bay in place of the model. Close-ups of the seats and of any damage are shown with it, with the date they were taken. The work runs on your own Windows computer with an NVIDIA card; the public page cannot do it. [scan/README.md](scan/README.md) explains the setup, the filming and the limits.
+![The list of vehicles in the admin](.github/readme/admin.webp)
 
-The public page can open a finished scan (`.spz`, `.ply` or `.splat`) from a phone scanning app under Desk, "Scan it". That scan stays in the visitor's browser.
+The admin has four parts: Today, Vehicles, Customers and Report. To put a vehicle of your own on the page:
+
+1. Under Vehicles, press "Add a vehicle" and fill in its name, price and a few facts.
+2. Record a film while walking once round it, take at least eight pictures, or upload what you have. The camera opens in the page.
+3. Add close-ups of the seats and any damage if you like, and press "Put it on the site".
+
+Visitors can then drag their way round the real vehicle and see the date it was filmed. On the public page the vehicle and its film stay in your own browser.
+
+To share films with other people in the shop, and to have 3D models made from them, run it on a Windows computer: open `Start admin.cmd`. A phone on the same Wi-Fi joins by pointing its camera at a code. [scan/README.md](scan/README.md) has the details.
 
 ## Run it
 
@@ -79,7 +89,8 @@ npm run build    # writes ../index.html and ../assets/app.*
 src/main/java/com/rental/   Domain classes and RentalAgency (entry point)
 src/test/java/com/rental/   JUnit 5 tests
 web/                        Source, build script and tests of the browser demo
-scan/                       Makes 3D scans from a film, and serves the demo with uploads switched on
+scan/                       Serves the demo with a shared admin, and makes 3D models from films
+Start admin.cmd             Opens that on Windows
 index.html, assets/         Browser demo as built
 pom.xml                     Maven build
 ```

@@ -7,7 +7,7 @@ Walk once round the vehicle, starting at the front. The steps are: pick the shar
 where each was taken (COLMAP), train the scan (Brush), then stand it on the ground, cut the street
 away and scale it to the vehicle's true length.
 """
-import argparse, gzip, hashlib, json, math, os, shutil, struct, subprocess, sys, time, urllib.request, zipfile
+import argparse, gzip, hashlib, json, math, os, re, shutil, struct, subprocess, sys, time, urllib.request, zipfile
 from pathlib import Path
 
 import numpy as np
@@ -65,15 +65,24 @@ def sharpness(a):
 FILMS = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi']  # a playlist passed off as a film could name other files on this computer
 
 
+def seconds(video):
+    """How long the film runs. Films recorded in a browser do not say, so the end is looked up."""
+    import imageio_ffmpeg
+    r = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-hide_banner', *FILMS, '-i', str(video), '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-'], capture_output=True, stdin=subprocess.DEVNULL, timeout=300)
+    t = re.findall(rb'time=(\d+):(\d+):([\d.]+)', r.stderr); return sum(float(x) * k for x, k in zip(t[-1], (3600, 60, 1))) if t else 0
+
+
 def frames(video, out, count=280, side=1920):
     """The sharpest frame of each short stretch of the video, so blurred steps are left out."""
     import imageio_ffmpeg
     from PIL import Image
     try: probe = imageio_ffmpeg.read_frames(str(video), input_params=FILMS); meta = next(probe); probe.close()
-    except (OSError, RuntimeError, StopIteration, KeyError): raise ScanError('The film could not be read. Use MP4, MOV or WebM.')
+    except (OSError, RuntimeError, StopIteration, KeyError, IndexError, ValueError): raise ScanError('The film could not be read. Use MP4, MOV or WebM.')
+    long = seconds(video)
+    if not 1 <= long <= 600: raise ScanError('The film must run for between one second and ten minutes.')
     w, h = meta['size']; k = min(1, side / max(w, h)); w, h = int(w * k) // 2 * 2, int(h * k) // 2 * 2
-    every = max(1, int(meta['fps'] * meta['duration'] / count)); size = w * h * 3
-    p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', *FILMS, '-i', str(video), '-vf', f'scale={w}:{h}:flags=area', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE, bufsize=size)
+    every = max(1, int(30 * long / count)); size = w * h * 3
+    p = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', *FILMS, '-i', str(video), '-vf', f'fps=30,scale={w}:{h}:flags=area', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-'], stdout=subprocess.PIPE, bufsize=size)
     best, score, n, kept = None, -1.0, 0, 0
     while len(b := p.stdout.read(size)) == size:
         a = np.frombuffer(b, np.uint8).reshape(h, w, 3); s = sharpness(a)

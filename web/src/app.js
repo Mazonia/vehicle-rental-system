@@ -1,8 +1,11 @@
 import { TYPES } from './fleet.js';
 import { quote, money, tierOf, EXTRAS, vehicleCost } from './pricing.js';
-import { createStore, MARKS, report } from './store.js';
+import { createStore, MARKS } from './store.js';
 import { PHOTOS } from './photos.js';
-import { helper, scanOf, loadScans, keep, forget, fitTo, make } from './scans.js';
+import { scanOf, filmOf, faceOf, loadScans } from './scans.js';
+import { createTurn } from './turn.js';
+import { createAdmin } from './admin.js';
+import { agreement } from './agreement.js';
 import { today, add, between, isDate, short, day, parse } from './dates.js';
 import { costChart } from './chart.js';
 
@@ -14,7 +17,7 @@ const h = (tag, a = {}, ...kids) => {
   e.append(...kids.flat().filter((k) => k != null && k !== false)); return e;
 };
 const store = createStore((() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem() {} }; } })());
-const ui = { vehicle: 'C002', from: today(), to: add(today(), 3), extras: [], type: 'All', view: 'book', rental: null, kind: 'Scratch', other: null };
+const ui = { vehicle: 'C002', from: today(), to: add(today(), 3), extras: [], type: 'All', view: 'book', rental: null, kind: 'Scratch', other: null, film: null };
 const days = () => (isDate(ui.from) && isDate(ui.to) ? between(ui.from, ui.to) : 0);
 const say = (t) => { $('#live').textContent = ''; requestAnimationFrame(() => { $('#live').textContent = t; }); };
 if (!store.free(ui.vehicle, ui.from, ui.to)) ui.to = add(ui.from, 2);
@@ -25,25 +28,42 @@ let stage = null, shown = null, walking = false;
 const words = (v) => ({
   front: [`${money(v.rate)} a day`],
   left: [`${v.length.toFixed(2)} m long`],
-  back: [v.carry],
+  back: [v.carry].filter(Boolean),
   right: [`${v.seats} seats, ${v.gearbox.toLowerCase()}`, v.fuel],
 });
+// A vehicle can be shown as a model in the bay, by its own film, or both. Its film comes first when it is newer than the model.
+const turn = createTurn($('#turn'), { moved: () => { $('#hint').hidden = true; } }), has3d = (v) => !v.own || !!scanOf(v.id), flat = () => stageEl.classList.contains('flat');
+let at = null, asked = 0;
+function filmFor(v) {
+  const f = filmOf(v.id), s = scanOf(v.id); if (!f || (ui.view === 'book' && ui.other)) return null; if (!has3d(v) || flat()) return f;
+  return (ui.film?.id === v.id ? ui.film.on : ui.view !== 'rentals' && !(s && s.date >= f.date)) ? f : null; // marks are noted on the model, so a rental opens with that
+}
+const wanted = (id) => { const v = store.vehicle(id); return [id, ui.view === 'book' ? ui.other : '', filmFor(v)?.frames[0], has3d(v), scanOf(id)?.url, !!stage].join(); };
+const settle = (id) => { if (wanted(id) !== at) park(id); else drawPins(); };
+const thumb = (v, w, t) => { const src = faceOf(v.id) || (v.own ? null : `assets/shots/${v.key}-s.webp`); return src ? h('img', { src, alt: '', width: String(w), height: String(t), loading: 'lazy' }) : h('span', { class: 'nopic' }, has3d(v) ? '3D model' : 'No pictures yet'); };
 async function park(id) {
-  const v = store.vehicle(id); $('#stage-poster').src = `assets/shots/${v.key}.webp`; $('#stage-poster').alt = `${v.name} parked in a bay on a rooftop car park`;
-  $('#see').hidden = !pictures(v).length; if (!stage) return;
+  const v = store.vehicle(id), f = filmFor(v), bare = !f && !has3d(v), mine = ++asked, poster = $('#stage-poster'), real = $('#real'); at = wanted(id); stop();
+  poster.hidden = !!v.own; if (!v.own) { poster.src = `assets/shots/${v.key}.webp`; poster.alt = `${v.name} parked in a bay on a rooftop car park`; } $('#see').hidden = !pictures(v).length; $('#bare').hidden = !bare;
+  real.hidden = !filmOf(id) || !has3d(v) || !stage || (ui.view === 'book' && !!ui.other); real.textContent = f ? 'See it in the bay' : 'See the film'; stageEl.classList.toggle('turning', !!f); stageEl.classList.toggle('empty', bare);
+  if (f || bare) {
+    if (stage?.seated) getOut(); shown = null; pins.hidden = $('#sit').hidden = true; stageEl.classList.remove('busy'); $('#hint').textContent = 'Drag to walk round'; $('#hint').hidden = bare; fillLot();
+    if (f) { turn.resize(); $('#turn').setAttribute('aria-label', `Film of the ${v.name}. Use the left and right arrow keys to go round it.`); turn.set(f.frames[0], f.frames, f.closed); } else turn.clear(); return;
+  }
+  turn.clear(); if (!stage) return;
   stageEl.classList.add('busy');
   try {
     const o = ui.view === 'book' && ui.other && ui.other !== id ? store.vehicle(ui.other) : null;
-    const g = await stage.show(v.key, o?.key); if (!g) return; sideButtons();
+    const g = await stage.show(v.key, o?.key); if (!g || mine !== asked) return; sideButtons();
     if (stage.seated) getOut(); stage.setSigns(v, words(v), o, o && words(o)); shown = id; $('#sit').textContent = seatWords(v); $('#sit').hidden = !!o || !stage.hasSeat(v.key); stageEl.classList.add('live'); drawPins(); kick(); fillLot();
   } catch { stageEl.classList.remove('live'); }
   stageEl.classList.remove('busy');
 }
+$('#real').addEventListener('click', () => { const id = ui.view === 'rentals' ? store.booking(ui.rental)?.vehicle : ui.vehicle; if (!id) return; ui.film = { id, on: !filmFor(store.vehicle(id)) }; park(id); });
 // The rest of the fleet waits across the lane. A bay is empty when its vehicle is out on the dates chosen.
 let lotOn = false;
 function fillLot() {
   if (!stage || !lotOn) return; const own = ui.view === 'rentals' ? store.booking(ui.rental)?.vehicle : ui.vehicle, book = ui.view !== 'rentals', from = book ? ui.from : today(), n = book ? Math.max(1, days()) : 1;
-  stage.park(store.vehicles().filter((v) => v.id !== own && !(book && v.id === ui.other) && store.free(v.id, from, add(from, n))).map((v) => v.key)).then(kick);
+  stage.park(store.vehicles().filter((v) => has3d(v) && v.id !== own && !(book && v.id === ui.other) && store.free(v.id, from, add(from, n))).map((v) => v.key)).then(kick);
 }
 /* ---------- in the seat ---------- */
 const seatWords = (v) => (v.type === 'Motorcycle' ? 'Sit on it' : 'Sit inside');
@@ -71,7 +91,7 @@ const filmed = (yaw) => !stage?.arc || (yaw = stage.nearest(yaw), yaw > stage.ar
 function edge() { const a = stage.arc; if (!a || stage.seated || (stage.goal.yaw < a[1] && stage.goal.yaw > a[0])) return; $('#hint').textContent = 'Nobody filmed further round'; $('#hint').hidden = false; }
 function sideButtons() { for (const b of document.querySelectorAll('[data-side]')) { const on = filmed(SIDES[b.dataset.side]); b.disabled = !on; b.title = on ? '' : 'This side was not filmed'; } }
 function turnTo(yaw, eye) { stop(); const g = stage.goal; g.yaw = stage.nearest(yaw, g.yaw); if (eye) g.eye = eye; kick(); }
-function stop() { walking = false; $('#walk').setAttribute('aria-pressed', 'false'); $('#walk').textContent = 'Walk round'; }
+function stop() { walking = false; if (turn.playing) turn.play(false); $('#walk').setAttribute('aria-pressed', 'false'); $('#walk').textContent = 'Walk round'; }
 const SIDES = { front: 0.0, left: Math.PI / 2, back: Math.PI, right: -Math.PI / 2 };
 function wireStage() {
   let d = null; const pts = new Map(); let pinch = 0;
@@ -94,16 +114,17 @@ function wireStage() {
     if (e.key === '+' || e.key === '=') zoom(1.15); if (e.key === '-') zoom(1 / 1.15);
   });
   for (const b of document.querySelectorAll('[data-side]')) b.addEventListener('click', () => turnTo(SIDES[b.dataset.side], 1.55));
-  $('#walk').addEventListener('click', () => { if (walking) return stop(); walking = 1; $('#hint').hidden = true; $('#walk').setAttribute('aria-pressed', 'true'); $('#walk').textContent = 'Stop'; kick(); });
   $('#sit').addEventListener('click', sit); addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.seated && !document.querySelector('dialog[open]')) sit(); });
-  $('#zin').addEventListener('click', () => zoom(1.25)); $('#zout').addEventListener('click', () => zoom(0.8));
   new ResizeObserver(() => { stage.resize(); kick(); }).observe(stageEl);
   document.addEventListener('visibilitychange', () => { stage.dirty = true; kick(); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stageEl.classList.remove('live'); });
   canvas.addEventListener('webglcontextrestored', () => { stageEl.classList.add('live'); stage.dirty = true; kick(); });
 }
 // A scan is as sharp as its film. Closer than this it turns soft, and the close-ups show more.
-function zoom(f) { stage.goal.zoom = Math.min(stage.current?.userData.scan ? 1.6 : 2.4, Math.max(0.8, stage.goal.zoom * f)); kick(); }
+function zoom(f) { if (turn.count) return turn.zoom(f); if (!stage) return; stage.goal.zoom = Math.min(stage.current?.userData.scan ? 1.6 : 2.4, Math.max(0.8, stage.goal.zoom * f)); kick(); }
+
+$('#walk').addEventListener('click', () => { if (walking || turn.playing) return stop(); if (turn.count) turn.play(true); else if (stage) walking = 1; else return; $('#hint').hidden = true; $('#walk').setAttribute('aria-pressed', 'true'); $('#walk').textContent = 'Stop'; kick(); });
+$('#zin').addEventListener('click', () => zoom(1.25)); $('#zout').addEventListener('click', () => zoom(0.8)); $('#turn').addEventListener('pointerdown', stop);
 
 // A parked vehicle says what it is under the pointer, and comes over when pressed.
 let hovering = 0;
@@ -135,19 +156,19 @@ function status(v) {
 }
 function strip() {
   $('#types').replaceChildren(...['All', ...Object.keys(TYPES)].map((t) => h('button', { type: 'button', 'aria-pressed': String(ui.type === t), onclick: () => { ui.type = t; strip(); } }, t === 'All' ? 'All' : TYPES[t])));
-  const sel = $('#with'); sel.replaceChildren(h('option', { value: '' }, 'no other'), ...store.vehicles().filter((v) => v.id !== ui.vehicle).map((v) => h('option', { value: v.id, selected: v.id === ui.other }, v.name)));
-  $('#types').hidden = $('#fleet').hidden = !!ui.other; $('#versus').hidden = !ui.other; if (ui.other) versus();
+  const sel = $('#with'); sel.replaceChildren(h('option', { value: '' }, 'no other'), ...store.vehicles().filter((v) => v.id !== ui.vehicle && has3d(v)).map((v) => h('option', { value: v.id, selected: v.id === ui.other }, v.name)));
+  $('.with').hidden = !has3d(store.vehicle(ui.vehicle)); $('#types').hidden = $('#fleet').hidden = !!ui.other; $('#versus').hidden = !ui.other; if (ui.other) versus();
   const box = $('#fleet'), at = box.scrollLeft;
   box.replaceChildren(...store.vehicles().filter((v) => ui.type === 'All' || v.type === ui.type).map((v) => {
     const s = status(v);
     return h('li', {}, h('button', { type: 'button', class: 'veh', 'aria-pressed': String(v.id === ui.vehicle), onclick: () => choose(v.id) },
-      h('img', { src: `assets/shots/${v.key}-s.webp`, alt: '', width: '240', height: '150', loading: 'lazy' }), h('b', {}, v.name), h('span', {}, `${money(v.rate)} a day`), h('small', { class: s.ok ? 'ok' : 'no' }, s.t)));
+      thumb(v, 240, 150), h('b', {}, v.name), h('span', {}, `${money(v.rate)} a day`), h('small', { class: s.ok ? 'ok' : 'no' }, s.t)));
   })); box.scrollLeft = at;
 }
 // Two vehicles, fact by fact. The sums use the dates in the form.
 function versus() {
   const two = [ui.vehicle, ui.other].map((id) => store.vehicle(id)), n = Math.max(1, days()), pts = store.me().points;
-  const facts = [['Your dates', (v) => money(quote({ type: v.type, rate: v.rate, days: n, extras: ui.extras, points: pts }).total)], ['Status', (v) => status(v).t], ['A day', (v) => money(v.rate)], ['Seats', (v) => String(v.seats)], ['Gearbox', (v) => v.gearbox], ['Runs on', (v) => v.fuel], ['Length', (v) => `${v.length.toFixed(2)} m`], ['Height', (v) => `${v.height.toFixed(2)} m`], ['Carries', (v) => v.carry]];
+  const facts = [['Your dates', (v) => money(quote({ type: v.type, rate: v.rate, days: n, extras: ui.extras, points: pts }).total)], ['Status', (v) => status(v).t], ['A day', (v) => money(v.rate)], ['Seats', (v) => String(v.seats)], ['Gearbox', (v) => v.gearbox], ['Runs on', (v) => v.fuel], ['Length', (v) => `${v.length.toFixed(2)} m`], ['Height', (v) => `${v.height.toFixed(2)} m`], ['Carries', (v) => v.carry || 'Not given']];
   const cell = (v, [k, f]) => h('td', { class: k === 'Status' ? (status(v).ok ? 'ok' : 'no') : k === 'Your dates' ? 'big' : '' }, f(v)), name = (v) => (v.id === ui.vehicle ? h('span', {}, v.name) : h('button', { type: 'button', class: 'link', 'aria-label': `Book the ${v.name} instead`, onclick: () => { const a = ui.vehicle; ui.vehicle = ui.other; ui.other = a; refresh(); park(ui.vehicle); } }, 'Book this one'));
   $('#versus').replaceChildren(innerWidth > 860
     ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, h('span', { class: 'sr' }, 'Vehicle')), facts.map(([k]) => h('th', { scope: 'col' }, k)))), h('tbody', {}, two.map((v) => h('tr', {}, h('th', { scope: 'row' }, h('b', {}, v.name), v.id !== ui.vehicle && h('small', {}, name(v))), facts.map((f) => cell(v, f))))))
@@ -155,11 +176,11 @@ function versus() {
     h('button', { type: 'button', class: 'btn small', onclick: () => compare(null) }, 'Stop comparing'));
 }
 function compare(id) { ui.other = id && id !== ui.vehicle ? id : null; strip(); park(ui.vehicle); if (stage && ui.other) { stop(); turnTo(0.5, 1.6); } }
-function choose(id, scroll) { if (id === ui.other) ui.other = null; ui.vehicle = id; strip(); panel(); charts(); park(id); if (scroll) $('#main').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); }
+function choose(id, scroll) { if (id === ui.other || !has3d(store.vehicle(id))) ui.other = null; ui.vehicle = id; strip(); panel(); charts(); park(id); if (scroll) $('#main').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); }
 function panel() {
   const v = store.vehicle(ui.vehicle), n = days(), s = status(v), me = store.me();
   $('#v-name').textContent = v.name; $('#v-spec').textContent = spec(v);
-  $('#facts').replaceChildren(...[['Seats', v.seats], ['Gearbox', v.gearbox], ['Runs on', v.fuel], ['Length', `${v.length.toFixed(2)} m`], ['Carries', v.carry], scanOf(v.id) && ['Shown as scanned', day(scanOf(v.id).date) + ' ' + scanOf(v.id).date.slice(0, 4)]].filter(Boolean).map(([k, x]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(x)))));
+  $('#facts').replaceChildren(...[['Seats', v.seats], ['Gearbox', v.gearbox], ['Runs on', v.fuel], ['Length', `${v.length.toFixed(2)} m`], v.carry && ['Carries', v.carry], (filmOf(v.id) || scanOf(v.id)) && [filmOf(v.id) ? 'Filmed' : 'Shown as scanned', (([a, b]) => `${day(a)} ${b}`)([(filmOf(v.id) || scanOf(v.id)).date, (filmOf(v.id) || scanOf(v.id)).date.slice(0, 4)])]].filter(Boolean).map(([k, x]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(x)))));
   const f = $('#from'), t = $('#to'); f.min = today(); f.value = ui.from; t.min = isDate(ui.from) ? add(ui.from, 1) : today(); t.value = ui.to;
   $('#who').replaceChildren(...store.state.customers.map((c) => h('option', { value: c.id, selected: c.id === me.id }, `${c.name}, ${tierOf(c.points)}`)));
   $('#extras').replaceChildren(...Object.entries(EXTRAS).map(([k, e]) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ui.extras.includes(k), onchange: (ev) => { ui.extras = ev.target.checked ? [...ui.extras, k] : ui.extras.filter((x) => x !== k); panel(); } }), h('span', {}, e.label), h('span', { class: 'num' }, `${money(e.perDay)} a day`))));
@@ -201,17 +222,17 @@ function rentals() {
   const b = store.booking(ui.rental);
   $('#points').replaceChildren(h('p', {}, h('b', {}, `${me.points} points`), ` ${tier} member`), h('div', { class: 'meter', role: 'img', 'aria-label': next ? `${me.points} of ${next} points` : 'Gold reached' }, h('i', { style: `width:${next ? Math.max(2, (me.points - from) / (next - from) * 100) : 100}%` })),
     h('p', { class: 'quiet' }, next ? `${next - me.points} more for ${next === 500 ? 'Silver, 10% off every rental' : 'Gold, 15% off every rental'}.` : '15% off every rental.'));
-  $('#my-list').replaceChildren(...(list.length ? list.map((x) => { const v = store.vehicle(x.vehicle); return h('li', {}, h('button', { type: 'button', class: 'mine', 'aria-pressed': String(x.id === ui.rental), onclick: () => { ui.rental = x.id; rentals(); } }, h('img', { src: `assets/shots/${v.key}-s.webp`, alt: '', width: '120', height: '75' }), h('span', {}, h('b', {}, v.name), h('span', {}, `${day(x.from)} to ${day(x.to)}, ${money(x.total)}`), h('small', { class: x.status }, STATUS[x.status])))); }) : [h('li', { class: 'empty' }, h('p', {}, 'No rentals yet.'), h('a', { class: 'btn', href: '#' }, 'Choose a vehicle'))]));
+  $('#my-list').replaceChildren(...(list.length ? list.map((x) => { const v = store.vehicle(x.vehicle); return h('li', {}, h('button', { type: 'button', class: 'mine', 'aria-pressed': String(x.id === ui.rental), onclick: () => { ui.rental = x.id; rentals(); } }, thumb(v, 120, 75), h('span', {}, h('b', {}, v.name), h('span', {}, `${day(x.from)} to ${day(x.to)}, ${money(x.total)}`), h('small', { class: x.status }, STATUS[x.status])))); }) : [h('li', { class: 'empty' }, h('p', {}, 'No rentals yet.'), h('a', { class: 'btn', href: '#' }, 'Choose a vehicle'))]));
   $('#check').hidden = !b; $('#rent-stage').classList.toggle('none', !b); if (!b) return;
-  const marks = pinListFor(b), fresh = new Set(b.status === 'booked' ? [] : store.fresh(b).map((m) => m.p.join())), v = store.vehicle(b.vehicle), can = b.status !== 'returned';
-  $('#check').replaceChildren(
+  const marks = pinListFor(b), fresh = new Set(b.status === 'booked' ? [] : store.fresh(b).map((m) => m.p.join())), v = store.vehicle(b.vehicle), marked = has3d(v), can = b.status !== 'returned' && marked;
+  $('#check').replaceChildren(...[
     h('div', { class: 'check-head' }, h('h2', {}, { booked: 'Walk round it and note what is already there', out: 'Bringing it back? Walk round it once more', returned: 'How it came back' }[b.status]),
-      h('p', {}, { booked: 'Pick a kind of mark, then tap the vehicle where you see it. The sheet is kept with your rental, so old damage is never yours.', out: `Anything noted now is listed as new since ${day(b.from)}.`, returned: fresh.size ? `${fresh.size} new ${fresh.size === 1 ? 'mark' : 'marks'} on this rental.` : 'No new marks on this rental.' }[b.status])),
+      h('p', {}, { booked: marked ? 'Pick a kind of mark, then tap the vehicle where you see it. The sheet is kept with your rental, so old damage is never yours.' : 'This vehicle has no 3D model to mark. Its dated pictures are kept as the record of its condition.', out: `Anything noted now is listed as new since ${day(b.from)}.`, returned: fresh.size ? `${fresh.size} new ${fresh.size === 1 ? 'mark' : 'marks'} on this rental.` : 'No new marks on this rental.' }[b.status])),
     can && h('div', { class: 'seg', role: 'group', 'aria-label': 'Kind of mark' }, MARKS.map((k) => h('button', { type: 'button', 'aria-pressed': String(ui.kind === k), onclick: () => { ui.kind = k; rentals(); } }, k))),
     h('ol', { class: 'marks' }, marks.length ? marks.map((m, i) => h('li', {}, h('span', { class: fresh.has(m.p.join()) ? 'no new' : 'no' }, String(i + 1)), h('button', { type: 'button', class: 'link', onclick: () => stage && turnTo(Math.atan2(m.p[0] + m.n[0] * 2, m.p[2] + m.n[2] * 2), 1.4) }, `${m.kind}, ${where(m, v)}`), h('small', {}, fresh.has(m.p.join()) ? 'New' : `Since ${day(m.since)}`), can && m.since === today() && (b.status === 'booked' || fresh.has(m.p.join())) && h('button', { type: 'button', class: 'x', 'aria-label': `Remove mark ${i + 1}`, onclick: () => store.removeMark(b.vehicle, i) }, 'Remove'))) : h('li', { class: 'quiet' }, 'No marks noted.')),
     h('div', { class: 'acts' }, b.status === 'booked' && h('button', { type: 'button', class: 'btn go', disabled: b.from > today(), onclick: () => { store.handOver(b.id); say('Sheet agreed. The vehicle is out with you.'); } }, 'Agree and take the keys'), b.status === 'booked' && h('button', { type: 'button', class: 'btn', onclick: () => { store.cancel(b.id); say('Booking cancelled.'); } }, 'Cancel'),
-      b.status === 'out' && h('button', { type: 'button', class: 'btn go', onclick: () => { const r = store.takeBack(b.id); say(`Returned with ${r.fresh || 'no'} new ${r.fresh === 1 ? 'mark' : 'marks'}. ${r.points} points added.`); } }, 'Hand back the keys'), b.status === 'returned' && h('button', { type: 'button', class: 'btn', onclick: () => { ui.view = 'book'; location.hash = ''; choose(b.vehicle, true); } }, 'Rent it again'), h('button', { type: 'button', class: 'btn', onclick: () => paper(b) }, 'Agreement'), b.status === 'booked' && b.from > today() && h('p', { class: 'quiet' }, `The keys are ready on ${short(b.from)}.`)));
-  if (shown !== b.vehicle || stage?.beside) park(b.vehicle); else drawPins();
+      b.status === 'out' && h('button', { type: 'button', class: 'btn go', onclick: () => { const r = store.takeBack(b.id); say(`Returned with ${r.fresh || 'no'} new ${r.fresh === 1 ? 'mark' : 'marks'}. ${r.points} points added.`); } }, 'Hand back the keys'), b.status === 'returned' && h('button', { type: 'button', class: 'btn', onclick: () => { ui.view = 'book'; location.hash = ''; choose(b.vehicle, true); } }, 'Rent it again'), h('button', { type: 'button', class: 'btn', onclick: () => paper(b) }, 'Agreement'), b.status === 'booked' && b.from > today() && h('p', { class: 'quiet' }, `The keys are ready on ${short(b.from)}.`))].filter(Boolean));
+  settle(b.vehicle);
 }
 const pinListFor = (b) => (b.status === 'returned' ? b.marksIn || [] : store.marks(b.vehicle));
 function where(m, v) {
@@ -220,30 +241,25 @@ function where(m, v) {
 }
 
 /* ---------- the agreement on paper ---------- */
-function paper(b) {
-  const v = store.vehicle(b.vehicle), n = between(b.from, b.to), who = store.customer(b.customer), full = (d) => parse(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const row = (k, x) => h('div', {}, h('dt', {}, k), h('dd', {}, x)), out = b.marksOut || store.marks(b.vehicle), fresh = b.status === 'returned' ? store.fresh(b) : [], back = b.status === 'returned';
-  const marks = (l, none) => (l.length ? h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Mark'), h('th', { scope: 'col' }, 'Where'), h('th', { scope: 'col' }, 'First noted'))), h('tbody', {}, l.map((m) => h('tr', {}, h('td', {}, m.kind), h('td', {}, where(m, v)), h('td', {}, day(m.since)))))) : h('p', {}, none));
-  $('#sheet').replaceChildren(
-    h('header', {}, h('h2', { id: 'pp-title' }, 'Rental agreement'), h('p', {}, `ApexDrive, rental ${b.id}`)),
-    h('dl', {}, row('Renter', who.name), row('Vehicle', `${v.name}, ${v.year}`), row('Collected', full(b.from)), row('Brought back', full(b.to)), row('Length of rental', `${n} ${n === 1 ? 'day' : 'days'}`)),
-    h('h3', {}, 'Price'), h('table', { class: 'price' }, h('tbody', {}, (b.lines.length ? b.lines : [{ label: 'Rental', amount: b.total }]).map((l) => h('tr', {}, h('td', {}, l.label), h('td', { class: 'num' }, money(l.amount)))), h('tr', { class: 'total' }, h('th', { scope: 'row' }, 'Total'), h('td', { class: 'num' }, money(b.total))))),
-    h('h3', {}, 'Condition at collection'), marks(out, 'No marks on the vehicle.'), back && h('h3', {}, 'New marks on return'), back && marks(fresh, 'None.'),
-    h('div', { class: 'sign' }, h('p', {}, 'Renter, name and date'), h('p', {}, 'For ApexDrive, name and date')), h('p', { class: 'quiet' }, 'Sample document from a demonstration. It is not a contract.'));
-  $('#paper').showModal(); $('#sheet').scrollTop = 0;
+async function paper(b) {
+  const v = store.vehicle(b.vehicle), f = filmOf(v.id), known = b.status === 'returned' ? b.marksIn || [] : store.marks(b.vehicle), list = [...known, ...(b.marksOut || []).filter((m) => !known.some((x) => x.p.join() === m.p.join()))], quarter = f && (f.closed ? f.frames.length / 4 : (f.frames.length - 1) / 3);
+  const film = f ? { src: [0, 1, 2, 3].map((i) => f.frames[Math.round(i * quarter) % f.frames.length]), note: `Pictures of this vehicle from ${day(f.date)} ${f.date.slice(0, 4)}.` } : v.own ? null : { src: [`assets/shots/${v.key}.webp`], note: '' };
+  const put = (views) => $('#sheet').replaceChildren(...agreement({ h, store, b, where, views, film })); let shut = false; $('#paper').addEventListener('close', () => { shut = true; }, { once: true });
+  put(null); $('#pp-print').disabled = has3d(v) && !!stage; $('#paper').showModal(); $('#paper-page').scrollTop = 0;
+  if (stage && has3d(v)) { const views = await stage.views(v.key, list).catch(() => null); if (!shut && views) put(views); $('#pp-print').disabled = false; }
 }
-$('#pp-print').addEventListener('click', () => print()); $('#pp-shut').addEventListener('click', () => $('#paper').close());
+$('#pp-print').addEventListener('click', () => { const t = document.title; document.title = `ApexDrive ${$('#sheet header p').textContent.toLowerCase()}`; print(); document.title = t; }); $('#pp-shut').addEventListener('click', () => $('#paper').close());
 
 /* ---------- photographs ---------- */
 let shot = 0, roll = [];
-// Close-ups from the latest scan come first, then photographs of the same model.
-const pictures = (v) => [...(scanOf(v.id)?.shots || []), ...(PHOTOS[v.key] || []).map((p, i) => ({ ...p, src: `assets/photos/${v.key}-${i + 1}.webp` }))];
+// Close-ups of the vehicle itself come first, then photographs of the same model.
+const pictures = (v) => [...(filmOf(v.id)?.shots || []), ...(scanOf(v.id)?.shots || []).filter((s) => !filmOf(v.id)?.shots.some((x) => x.src === s.src)), ...(PHOTOS[v.key] || []).map((p, i) => ({ ...p, src: `assets/photos/${v.key}-${i + 1}.webp` }))];
 function photo(i) {
   shot = (i + roll.length) % roll.length; const p = roll[shot], im = $('#ph-img');
   im.width = p.w; im.height = p.h; im.src = p.src; im.alt = p.t; $('#ph-cap').textContent = p.t; $('#ph-n').textContent = `${shot + 1} of ${roll.length}`;
   $('#ph-by').replaceChildren(p.date ? `This vehicle on ${day(p.date)} ${p.date.slice(0, 4)}. ` : '', ...(p.by ? ['Photograph by ', h('a', { href: p.page, target: '_blank', rel: 'noopener' }, p.by), ', ', p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.lic) : p.lic.toLowerCase()] : []));
 }
-$('#see').addEventListener('click', () => { stop(); roll = pictures(store.vehicle(ui.view === 'rentals' ? shown || ui.vehicle : ui.vehicle)); if (!roll.length) return; photo(0); $('#photos').showModal(); });
+$('#see').addEventListener('click', () => { stop(); roll = pictures(store.vehicle(ui.view === 'rentals' ? store.booking(ui.rental)?.vehicle || ui.vehicle : ui.vehicle)); if (!roll.length) return; photo(0); $('#photos').showModal(); });
 $('#ph-prev').addEventListener('click', () => photo(shot - 1)); $('#ph-next').addEventListener('click', () => photo(shot + 1)); $('#ph-shut').addEventListener('click', () => $('#photos').close());
 $('#photos').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') photo(shot - 1); if (e.key === 'ArrowRight') photo(shot + 1); });
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
@@ -251,75 +267,24 @@ for (const d of document.querySelectorAll('dialog')) d.addEventListener('click',
 /* ---------- scans ---------- */
 let sc = null; // the vehicle being scanned: { v, walk, shots, own, busy }
 function tellStage() { for (const v of store.vehicles()) { const x = scanOf(v.id); stage?.setScan(v.key, x && { url: x.url, data: x.data, far: x.far, fit: x.fit, length: x.length || v.length, wide: x.wide || v.wide, seen: x.seen }); } }
-async function newScans(id) { await loadScans(); tellStage(); shown = shown === id ? null : shown; refresh(); }
-function scanDialog(v) {
-  sc = { v, walk: [], shots: [], own: null, busy: false }; $('#sc-title').textContent = `Scan the ${v.name}`; $('#sc-form').reset(); $('#sc-have').textContent = 'One film, or at least 60 pictures.'; $('#sc-shots').replaceChildren(); $('#sc-now').hidden = $('#sc-tip').hidden = $('#sc-turn-l').hidden = true;
-  $('#sc-make').hidden = !helper; $('#sc-none').hidden = helper; $('#sc-own').open = !helper; $('#sc-go').textContent = helper ? 'Make the scan' : 'Show it in the bay'; $('#sc-go').disabled = true; const x = scanOf(v.id); $('#sc-drop').hidden = !(x && (x.own || (helper && x.url.startsWith('api/')))); try { $('#sc-code').value = sessionStorage.getItem('desk') || ''; } catch { /* no storage */ } $('#scan').showModal();
-}
-const scSay = (t, k) => { $('#sc-now').hidden = false; $('#sc-say').textContent = t; const b = $('#sc-bar'); b.hidden = k === false; if (k == null) b.removeAttribute('value'); else if (k !== false) b.value = k; };
-const scReady = () => { $('#sc-go').disabled = sc.busy || !(sc.own || sc.walk.length === 1 && sc.walk[0].type.startsWith('video/') || sc.walk.length >= 20); $('#sc-go').textContent = sc.own || !helper ? 'Show it in the bay' : 'Make the scan'; };
-function walked(files) {
-  const all = [...files], film = all.find((f) => f.type.startsWith('video/')); sc.walk = film ? [film] : all.filter((f) => f.type.startsWith('image/')).slice(0, 380); sc.own = null; const n = sc.walk.length;
-  $('#sc-have').textContent = !n ? 'One film, or at least 60 pictures.' : film ? `A film of ${(film.size / 1e6).toFixed(0)} MB is ready.` : n < 20 ? `${n} ${n === 1 ? 'picture is' : 'pictures are'} too few. Take at least 60.` : `${n} pictures are ready.${n < 60 ? ' With 60 or more the scan comes out better.' : ''}`; scReady();
-}
-$('#sc-film').addEventListener('change', (e) => walked(e.target.files)); $('#sc-walk').addEventListener('change', (e) => walked(e.target.files));
-$('#sc-close').addEventListener('change', (e) => {
-  for (const f of [...e.target.files].filter((x) => x.type.startsWith('image/')).slice(0, 12 - sc.shots.length)) sc.shots.push({ file: f, label: '' }); e.target.value = '';
-  $('#sc-shots').replaceChildren(...sc.shots.map((x, i) => { const url = URL.createObjectURL(x.file); return h('li', {}, h('img', { src: url, alt: '', onload: () => URL.revokeObjectURL(url) }), h('input', { value: x.label, maxlength: '60', placeholder: 'What it shows, such as driver\u2019s seat', 'aria-label': `What close-up ${i + 1} shows`, oninput: (ev) => { x.label = ev.target.value; } })); }));
-});
-async function ownFit() { const { own, v } = sc; own.fit = fitTo(own.read, v.length, own.tip, own.turn); await keep({ vehicle: v.id, data: own.data, fit: own.fit, date: today() }); ui.vehicle = v.id; await newScans(v.id); }
-$('#sc-file').addEventListener('change', async (e) => {
-  const f = e.target.files[0]; if (!f) return; if (f.size > 4e8) return scSay('That file is too large.', false); scSay('Reading the scan', null);
-  try { const { readScan } = await import('./scan.js'), data = await f.arrayBuffer(); sc.own = { data, read: await readScan(data), tip: /\.(ply|splat)$/i.test(f.name) ? 2 : 0, turn: 0 }; fitTo(sc.own.read, sc.v.length, sc.own.tip); $('#sc-tip').hidden = $('#sc-turn-l').hidden = false; scSay('The scan is ready.', false); } catch (x) { sc.own = null; scSay(x.message, false); } scReady();
-});
-$('#sc-tip').addEventListener('click', () => { sc.own.tip = (sc.own.tip + 1) % 4; scSay(`Tipped by ${sc.own.tip * 90} degrees. Show it in the bay to look.`, false); });
-$('#sc-turn').addEventListener('input', (e) => { sc.own.turn = +e.target.value; });
-$('#sc-form').addEventListener('submit', async (e) => {
-  e.preventDefault(); if (sc.busy || $('#sc-go').disabled) return; const mine = sc; mine.busy = true; scReady();
-  try {
-    if (mine.own) { await ownFit(); $('#scan').close(); location.hash = ''; say(`The ${mine.v.name} is in the bay.`); return; }
-    const code = $('#sc-code').value.trim(); if (!code) throw new Error('Enter the desk code. It is shown where the desk was started.');
-    const files = [...mine.walk.map((f) => ({ kind: f.type.startsWith('video/') ? 'video' : 'outside', file: f, label: '' })), ...mine.shots.map((x) => ({ kind: 'close', file: x.file, label: x.label }))];
-    const done = await make({ vehicle: mine.v.id, length: mine.v.length, wide: mine.v.wide, height: mine.v.height, turn: $('#sc-back').checked, files, code, tell: scSay, stopped: () => sc !== mine }); if (!done) return;
-    try { sessionStorage.setItem('desk', code); } catch { /* no storage */ } ui.vehicle = mine.v.id; await newScans(mine.v.id); $('#scan').close(); location.hash = ''; say(`The scan of the ${mine.v.name} is in the bay.`);
-  } catch (x) { if (sc === mine) scSay(x.message, false); } finally { mine.busy = false; if (sc === mine) scReady(); }
-});
-$('#sc-drop').addEventListener('click', async () => { const { v } = sc, x = scanOf(v.id); try { if (x.own) await forget(v.id); else { const r = await fetch(`api/scans/${v.id}`, { method: 'DELETE', headers: { 'X-Desk-Code': $('#sc-code').value.trim() } }); if (!r.ok) throw new Error((await r.json()).error); } await newScans(v.id); $('#scan').close(); say('The scan is removed.'); } catch (y) { scSay(y.message, false); } });
-$('#sc-shut').addEventListener('click', () => $('#scan').close());
-
-/* ---------- desk ---------- */
-function desk() {
-  const t = today(), B = store.state.bookings, row = (b, act) => { const v = store.vehicle(b.vehicle), late = b.status === 'out' && b.to < t; return h('tr', {}, h('th', { scope: 'row' }, v.name), h('td', {}, store.customer(b.customer).name), h('td', { class: late ? 'late' : '' }, late ? `Late since ${day(b.to)}` : b.status === 'out' ? `Back ${short(b.to)}` : `${short(b.from)}, ${between(b.from, b.to)} ${between(b.from, b.to) === 1 ? 'day' : 'days'}`), h('td', { class: 'num' }, money(b.total)), h('td', { class: 'act' }, act)); };
-  const btn = (label, f) => h('button', { type: 'button', class: 'btn small', onclick: f }, label);
-  const out = B.filter((b) => b.status === 'out').sort((a, b) => (a.to < b.to ? -1 : 1)), soon = B.filter((b) => b.status === 'booked').sort((a, b) => (a.from < b.from ? -1 : 1));
-  $('#d-out').replaceChildren(...(out.length ? out.map((b) => row(b, btn('Take back', () => { const r = store.takeBack(b.id); say(`Taken back. ${r.points} points added.`); }))) : [none('Nothing is out.')]));
-  $('#d-soon').replaceChildren(...(soon.length ? soon.map((b) => row(b, b.from <= t ? btn('Hand over', () => store.handOver(b.id)) : btn('Cancel', () => store.cancel(b.id)))) : [none('No bookings ahead.')]));
-  const due = out.filter((b) => b.to <= t).length, go = soon.filter((b) => b.from <= t).length, free = store.vehicles().filter((v) => store.free(v.id, t, add(t, 1))).length;
-  $('#d-sum').textContent = `${out.length} out, ${due} due back today, ${go} to hand over, ${free} of ${store.vehicles().length} free now.`;
-  $('#d-veh').replaceChildren(...store.vehicles().map((v) => h('tr', {}, h('th', { scope: 'row' }, h('img', { src: `assets/shots/${v.key}-s.webp`, alt: '', width: '64', height: '40' }), v.name), h('td', {}, String(store.marks(v.id).length)),
-    h('td', {}, h('label', { class: 'rate' }, '$', h('input', { type: 'number', min: '1', max: '5000', step: '1', value: String(v.rate), 'aria-label': `Day rate for ${v.name}`, onchange: (e) => { if (!store.setRate(v.id, e.target.value)) { e.target.value = v.rate; say('Enter a rate from 1 to 5,000.'); } } }))),
-    h('td', {}, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !v.off, onchange: (e) => store.setOff(v.id, !e.target.checked) }), h('span', {}, 'On the road'))), h('td', {}, h('button', { type: 'button', class: 'btn small', 'aria-label': `Scan the ${v.name}`, onclick: () => scanDialog(v) }, scanOf(v.id) ? `From ${day(scanOf(v.id).date)}` : 'Scan it')))));
-  $('#d-cus').replaceChildren(...store.state.customers.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.name), h('td', {}, tierOf(c.points)), h('td', { class: 'num' }, c.points.toLocaleString('en-US')), h('td', { class: 'num' }, String(B.filter((b) => b.customer === c.id).length)), h('td', { class: 'act' }, c.id === store.state.me ? h('small', {}, 'Renting now') : btn('Rent as', () => store.setMe(c.id))))));
-  calendar($('#cal-desk'));
-  const R = report(store.vehicles(), B, t), most = Math.max(1, ...R.rows.map((x) => x.out));
-  $('#d-rep-sum').textContent = `${R.out} days out across the fleet. ${R.rentals} rentals finished and brought in ${money(R.taken)}.`;
-  $('#d-rep tbody').replaceChildren(...R.rows.map((x) => h('tr', {}, h('th', { scope: 'row' }, x.name), h('td', { class: 'days', title: `${x.name}: out ${x.out} of ${R.span} days` }, h('span', {}, h('i', { style: `width:calc((100% - 36px)*${(x.out / most).toFixed(3)})` }), h('b', {}, String(x.out)))), h('td', { class: 'num' }, String(x.rentals)), h('td', { class: 'num' }, money(x.taken)))));
-}
-const none = (t) => h('tr', {}, h('td', { colspan: '5', class: 'quiet' }, t));
+async function reload() { await loadScans(); tellStage(); at = null; refresh(); if (ui.view === 'book') settle(ui.vehicle); }
+function visit(id) { ui.vehicle = id; ui.type = 'All'; ui.other = null; ui.film = null; at = null; if (ui.view === 'book') route(); else location.hash = ''; }
 
 /* ---------- pages ---------- */
+const admin = createAdmin({ $, h, say, store, calendar, thumb, reload, visit, off: () => ui.view !== 'admin' });
 function route() {
-  const v = location.hash.replace(/^#\/?/, ''); ui.view = ['rentals', 'desk'].includes(v) ? v : 'book';
+  const v = location.hash.replace(/^#\/?/, ''), [page, ...rest] = v.split('/'); ui.view = page === 'rentals' ? page : ['admin', 'desk'].includes(page) ? 'admin' : 'book';
   for (const s of document.querySelectorAll('[data-view]')) s.hidden = s.dataset.view !== ui.view;
   for (const a of document.querySelectorAll('[data-nav]')) a.toggleAttribute('aria-current', a.dataset.nav === ui.view);
   if (stage?.seated) getOut(); $('#tag').hidden = true; canvas.classList.remove('over');
-  if (ui.view !== 'desk') $(ui.view === 'rentals' ? '#rent-stage' : '#book-stage').prepend(stageEl);
+  if (ui.view === 'admin') { stop(); admin.show(rest.join('/')); } else { admin.leave(); $(ui.view === 'rentals' ? '#rent-stage' : '#book-stage').prepend(stageEl); }
   if (['cost', 'dates'].includes(v)) $(`#${v}-sec`).scrollIntoView(); else scrollTo(0, 0);
-  refresh(); if (ui.view === 'book' && (shown !== ui.vehicle || !!stage?.beside !== !!ui.other)) park(ui.vehicle); else drawPins();
+  refresh(); if (ui.view === 'book') settle(ui.vehicle);
 }
 function refresh() {
+  if (!store.vehicle(ui.vehicle)) ui.vehicle = 'C002'; if (ui.other && !store.vehicle(ui.other)) ui.other = null;
   const n = store.state.bookings.filter((b) => b.customer === store.state.me && b.status !== 'returned').length; $('#nav-n').textContent = n ? String(n) : ''; $('#nav-n').hidden = !n;
-  if (ui.view === 'book') { strip(); panel(); charts(); drawPins(); fillLot(); } if (ui.view === 'rentals') rentals(); if (ui.view === 'desk') desk();
+  if (ui.view === 'book') { strip(); panel(); charts(); drawPins(); fillLot(); } if (ui.view === 'rentals') rentals(); if (ui.view === 'admin') admin.render();
 }
 store.subscribe(refresh);
 $('#from').addEventListener('change', (e) => { const n = Math.max(1, days()); if (!isDate(e.target.value) || e.target.value < today()) { e.target.value = ui.from; return; } ui.from = e.target.value; if (ui.to <= ui.from) ui.to = add(ui.from, n); refresh(); });
@@ -327,14 +292,12 @@ $('#to').addEventListener('change', (e) => { if (isDate(e.target.value)) ui.to =
 $('#with').addEventListener('change', (e) => compare(e.target.value));
 $('#who').addEventListener('change', (e) => store.setMe(e.target.value));
 $('#book-form').addEventListener('submit', (e) => { e.preventDefault(); const r = store.book({ vehicle: ui.vehicle, from: ui.from, to: ui.to, extras: ui.extras }); if (r.error) { $('#note').textContent = r.error; return; } ui.rental = r.booking.id; ui.extras = []; location.hash = '#rentals'; say(`${store.vehicle(r.booking.vehicle).name} booked from ${short(r.booking.from)}.`); });
-$('#add-customer').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#c-name'), c = store.addCustomer(i.value); if (c) { i.value = ''; say(`${c.name} added.`); } else say('Enter a name of at least two letters.'); });
-$('#reset').addEventListener('click', () => { if ($('#reset').dataset.sure) { store.reset(); delete $('#reset').dataset.sure; $('#reset').textContent = 'Reset the sample data'; say('Sample data reset.'); } else { $('#reset').dataset.sure = 1; $('#reset').textContent = 'Press again to clear every change'; } });
 addEventListener('hashchange', route);
-let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; if (ui.view === 'book') { charts(); if (ui.other) versus(); } else if (ui.view === 'desk') desk(); } });
+let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; if (ui.view === 'book') { charts(); if (ui.other) versus(); } else if (ui.view === 'admin') admin.render(); } });
 route();
 
 /* ---------- start ---------- */
-const scansReady = loadScans().then(() => refresh());
+const scansReady = loadScans().then(async () => { await admin.start(); at = null; refresh(); if (ui.view === 'book') settle(ui.vehicle); });
 (async () => {
   const ready = () => dispatchEvent(new Event('stage:ready'));
   try {
@@ -344,8 +307,8 @@ const scansReady = loadScans().then(() => refresh());
     const { createStage } = await import('./scene.js');
     stage = await createStage(canvas, { base: 'assets/', small }); window.__stage = stage;
     stage.wake = kick; await scansReady; tellStage(); stage.resize(); wireStage(); if (!still.matches) stage.view.yaw = 1.25;
-    await park(ui.view === 'rentals' && ui.rental ? store.booking(ui.rental).vehicle : ui.vehicle);
+    at = null; await park(ui.view === 'rentals' && ui.rental ? store.booking(ui.rental).vehicle : ui.vehicle);
     if (!small) setTimeout(() => { lotOn = true; fillLot(); }, 600);
-  } catch (e) { stage = null; stageEl.classList.add('flat'); console.info('Showing still pictures instead of the 3D view.', e && e.message); }
+  } catch (e) { stage = null; stageEl.classList.add('flat'); at = null; settle(ui.view === 'rentals' && ui.rental ? store.booking(ui.rental).vehicle : ui.vehicle); console.info('Showing still pictures instead of the 3D view.', e && e.message); }
   ready();
 })();

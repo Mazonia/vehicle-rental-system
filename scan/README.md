@@ -1,46 +1,53 @@
-# Scan a vehicle for the bay
+# The admin on your own computer
 
-This folder turns a phone film of a parked vehicle into a 3D scan that visitors can walk round on the rental page, with the scratches and dents it has that day. The work is done on your own computer and costs nothing.
+The public page keeps everything in one browser. Run this folder on a computer in the shop and the vehicles and films added in the admin are shown to everyone who opens the page there. Where the 3D tools are installed, each film also becomes a 3D model that stands in the bay with the scratches it has that day.
 
-## What you need
+## Start
 
-- Windows with an NVIDIA graphics card (tested with an RTX 2060 laptop card, 6 GB)
-- 16 GB of memory, with most of it free
-- Python 3.12 or newer
-- 12 GB of free disk space while a scan is being made
+On Windows, open `Start admin.cmd` in the folder above. The first time it installs four Python packages. Then the admin opens in the browser, signed in. Python 3.12 or newer has to be installed.
 
-On Linux, install COLMAP and Brush yourself and point `SCAN_COLMAP` and `SCAN_BRUSH` at the programs. That has not been tested.
-
-## Set up once
+On other systems:
 
 ```
 cd scan
 python -m pip install -r requirements.txt
-python make.py setup
-```
-
-`setup` downloads COLMAP 4.2.1, Brush 0.3.0 and the cut-out model BiRefNet from GitHub releases, compares each with the checksum written in `make.py`, and puts them into `scan/tools`. Together they take a little over 1 GB.
-
-## Open the desk
-
-```
 python serve.py
 ```
 
-Open the address it prints. The page is the same rental page, and under Desk each vehicle now has a working "Scan it" button. The desk code printed in the window is asked for when you send pictures or remove a scan.
+Keep the window open while you use the page. Press Enter in it to open the admin again.
 
-To film with a phone, start it with `python serve.py --lan`. The window then also prints an address for phones on the same Wi-Fi. Windows may ask whether Python may accept connections; allow it for private networks only.
+## Put a vehicle on the page
+
+1. Under Vehicles, choose one or press "Add a vehicle".
+2. Press Record, Take pictures or Choose files.
+3. Add close-ups if you like, and press "Put it on the site".
+
+The film is on the page within seconds. A 3D model takes about an hour and appears by itself.
+
+To film with a phone, press "Show the code" on the vehicle's page and point the phone's camera at it. The phone has to be on the same Wi-Fi. Windows may ask whether Python may accept connections; allow it for private networks only.
+
+## 3D models
+
+These are optional. They need Windows with an NVIDIA graphics card (tested with an RTX 2060 laptop card, 6 GB), 16 GB of memory with most of it free, and 12 GB of free disk space. Run this once:
+
+```
+python make.py setup
+```
+
+It downloads COLMAP 4.2.1, Brush 0.3.0 and the cut-out model BiRefNet from GitHub releases, compares each with the checksum written in `make.py`, and puts them into `scan/tools`. Together they take a little over 1 GB. On Linux, install COLMAP and Brush yourself and point `SCAN_COLMAP` and `SCAN_BRUSH` at the programs. That has not been tested.
+
+A model is made from a film or from 20 pictures or more; 60 to 200 give a better one.
 
 ## Taking the film
 
 1. Park with about two metres of free ground on every side.
-2. Start at the front and walk once round the vehicle, slowly, for about a minute. If you started at the back, tick the box for it.
+2. Start at the front and walk once round the vehicle, slowly, for about a minute. Hold the phone sideways.
 3. Keep the whole vehicle and some ground in the picture. Even daylight works best. Hard sun, rain and a freshly washed car with strong reflections all make the scan worse.
-4. Take close-ups of the seats, the dashboard, the boot and any damage. These appear under Photographs with the date of the scan.
+4. Take close-ups of the seats, the dashboard, the boot and any damage. These appear under Photographs with the date.
 
-Separate pictures work too: 60 to 200, each showing about half of what the last one showed.
+For pictures, step to the side between them, so that each shows about half of what the last one showed.
 
-Before you publish a scan, look at anything personal left on the seats. A scan made through the page shows the number plate as it is; to blank it, use `--hide` as described below.
+Look for anything personal left on the seats first. Films, and models made through the page, show the number plate as it is. To blank it on a model, use `--hide` as described below.
 
 ## Without the page
 
@@ -68,16 +75,17 @@ To show a scan on the public page, copy the `.spz` file into `assets/scans` and 
 
 A side that was not filmed is not made up. The page stops the walk there and says so.
 
-On the laptop it was written on, a film of 246 MB took 57 minutes from sending to finished scan: 15 for the positions, 18 for the cutting and 24 for the training. The page shows how far it is.
+On the laptop it was written on, a film of 246 MB took 57 minutes from sending to finished scan: 15 for the positions, 18 for the cutting and 24 for the training. The page shows how far it is, and the film can be seen meanwhile.
 
 Glass, chrome and black paint are the weak spots, because they show reflections that move as you walk. Parts nobody filmed, such as the underside and the roof of a tall van, stay empty or blurred.
 
 ## Safety
 
-- Looking at scans needs no code. Sending pictures and removing scans needs the desk code. Eight wrong codes from one address, or sixty in all, close it for ten minutes.
-- Pictures are drawn afresh before they are used, so the place and the camera data stored in them are dropped. Films and pictures are deleted when the scan is finished. The scan and the close-ups stay in `scan/data` until you remove them.
-- The page runs over plain HTTP. On a Wi-Fi you share with strangers, others could read the desk code. Use `--lan` on a network you trust, and do not forward its port to the internet.
-- Films are read by FFmpeg, which is limited to MP4, MOV, WebM, MKV and AVI, and their pictures by COLMAP. Give the desk code only to people you would let send you files.
+- Only this computer can reach the page until a phone is invited. From then on anyone on the same network can look at the page until the window is closed.
+- Changes need a sign-in. The sign-in link in the code ends after ten minutes and three uses, and a sign-in lasts twelve hours or until the window is closed. Eight wrong links from one address, or sixty in all, close it for ten minutes. Only this computer can invite a phone.
+- Pictures are drawn afresh before they are used, so the place and the camera data stored in them are dropped. The film itself is deleted when the work is finished. The pictures taken from it, the close-ups and the model stay in `scan/data` until you remove them.
+- The page runs over plain HTTP. On a Wi-Fi you share with strangers, others could read the sign-in and act as you. Invite phones on a network you trust, and do not forward the port to the internet.
+- Films are read by FFmpeg, which is limited to MP4, MOV, WebM, MKV and AVI, and their pictures by COLMAP. Invite only people you would let send you files.
 - A public service would need HTTPS, accounts, limits in front of the server and a rented graphics card. This folder does not provide those.
 
 ## Tests

@@ -130,7 +130,27 @@ export async function createStage(canvas, { base = '', small = false, onFrame } 
   // A scan that would open at the edge of its film opens on the same corner of the other, better filmed side.
   function inside(yaw) { const a = api.arc, room = (v) => Math.min(v - a[0], a[1] - v); return a && room(yaw) < 0.5 && room(-yaw) > room(yaw) ? -yaw : yaw; }
   const signs = new THREE.Group(); scene.add(signs);
-  const api = { THREE, renderer, scene, camera, view, goal, show, load, setScan, hasSeat: (id) => !!SEATS[id] && !scans.has(id), park, pickParked, refine, dirty: true, arc: null, nearest, get current() { return current; }, resize, draw, step, pick, project, setSigns, sit, look, get seated() { return !!seat; }, get beside() { return beside; }, get size() { return [W, H]; } };
+  // The vehicle on white from its sides and from above, through a very long lens, for the printed agreement. Each mark goes on the view that faces it.
+  const FACES = { left: ['Left side', [1, 0, 0]], right: ['Right side', [-1, 0, 0]], top: ['From above', [0, 1, 0]], front: ['Front', [0, 0, 1]], back: ['Back', [0, 0, -1]] };
+  async function views(id, marks = []) {
+    const g = await load(id), b = g.userData.box, size = b.getSize(new THREE.Vector3()), at = b.getCenter(new THREE.Vector3()), scan = g.userData.scan, seen = scans.get(id)?.seen, white = new THREE.Scene(), cam = new THREE.PerspectiveCamera(5, 1, 20, 60), out = [], q = new THREE.Vector3();
+    white.background = new THREE.Color(0xffffff); white.environment = scene.environment; white.environmentIntensity = 1.15; const lamp = new THREE.DirectionalLight(0xffffff, 2); white.add(lamp);
+    const faces = Object.entries(FACES).filter(([k]) => !(scan && k === 'top')), best = marks.map((m) => faces.reduce((a, f) => (q.fromArray(m.n).dot(v3.fromArray(f[1][1])) > a[0] ? [q.dot(v3), f[0]] : a), [-2, ''])[1]);
+    for (const [name, [label, dir]] of faces) {
+      const side = name === 'left' || name === 'right', w = (name === 'front' || name === 'back' ? size.x : size.z) * 1.05, t = (name === 'top' ? size.x : size.y) * 1.05, yaw = Math.atan2(dir[0], dir[2]) * 180 / Math.PI;
+      cam.up.set(name === 'top' ? 1 : 0, name === 'top' ? 0 : 1, 0); cam.position.copy(at).addScaledVector(v3.fromArray(dir), 40); cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(t / 2 / 40)); cam.aspect = w / t; cam.lookAt(at); lamp.position.fromArray(dir).multiplyScalar(2).add(v3.set(0.5, 2, 0.3)); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const mine = marks.flatMap((m, i) => (best[i] === name ? [{ i, x: q.fromArray(m.p).project(cam).x / 2 + 0.5, y: 0.5 - q.y / 2 }] : [])), view = { name, label, w, h: t, marks: mine, canvas: null }; out.push(view);
+      if (scan && seen && ![-360, 0, 360].some((k) => yaw + k > seen[0] - 20 && yaw + k < seen[1] + 20)) continue; // nobody filmed that side
+      const px = Math.round(side || name === 'top' ? 1500 : 1500 * w / (size.z * 1.05)), py = Math.round(px * t / w), c = document.createElement('canvas'); c.width = px; c.height = py;
+      for (let i = 0; scan && i < 40 && !scan.userData.settled(cam); i++) { scan.userData.view(cam); const told = scan.userData.onsort; await new Promise((ok) => { const end = setTimeout(ok, 250); scan.userData.onsort = () => { clearTimeout(end); ok(); }; }); scan.userData.onsort = told; }
+      // Drawn and copied in one go, so the picture on the page never shows it.
+      const home = g.parent, place = g.position.clone(), glow = renderer.toneMappingExposure; g.position.set(0, 0, 0); white.add(g); const shade = g.children.filter((x) => x !== g.userData.body && x !== scan); for (const x of shade) x.visible = false;
+      renderer.toneMappingExposure = 1.25; renderer.setPixelRatio(1); renderer.setSize(px, py, false); if (scan) scan.userData.screen(px, py); renderer.render(white, cam); c.getContext('2d').drawImage(canvas, 0, 0);
+      for (const x of shade) x.visible = true; g.position.copy(place); if (home) home.add(g); else white.remove(g); renderer.toneMappingExposure = glow; W = H = 0; resize(); if (W && current) draw(); view.canvas = c;
+    }
+    return out;
+  }
+  const api = { THREE, renderer, scene, camera, view, goal, show, load, views, setScan, hasSeat: (id) => !!SEATS[id] && !scans.has(id), park, pickParked, refine, dirty: true, arc: null, nearest, get current() { return current; }, resize, draw, step, pick, project, setSigns, sit, look, get seated() { return !!seat; }, get beside() { return beside; }, get size() { return [W, H]; } };
   let W = 0, H = 0, mid = 0, spec = { length: 4.4, wide: 1.8, height: 1.5 };
   function resize() {
     const r = canvas.parentElement.getBoundingClientRect(); if (!r.width || !r.height) return;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{{csp}}">
 <title>ApexDrive | Rent a car, truck or motorcycle after walking round it</title>
-<meta name="description" content="ApexDrive is a vehicle rental demo. Walk round nine vehicles in a real rooftop car park, see the price for your dates, note scratches before you take the keys, and run the fleet from the desk.">
+<meta name="description" content="ApexDrive is a vehicle rental demo. Walk round nine vehicles in a real rooftop car park, see the price for your dates, note scratches before you take the keys, and run the fleet from the admin.">
 <link rel="canonical" href="https://mazonia.github.io/vehicle-rental-system/">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#ffffff">
@@ -15,14 +15,14 @@
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://mazonia.github.io/vehicle-rental-system/">
 <meta property="og:title" content="ApexDrive | Walk round it before you rent it">
-<meta property="og:description" content="A vehicle rental demo: nine vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
+<meta property="og:description" content="A vehicle rental demo: nine vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and an admin for the fleet.">
 <meta property="og:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A silver saloon parked between painted lines on a rooftop car park">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ApexDrive | Walk round it before you rent it">
-<meta name="twitter:description" content="A vehicle rental demo: nine vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and a desk for the fleet.">
+<meta name="twitter:description" content="A vehicle rental demo: nine vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and an admin for the fleet.">
 <meta name="twitter:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
 <link rel="sitemap" type="application/xml" href="https://mazonia.github.io/vehicle-rental-system/sitemap.xml">
 <script type="application/ld+json">
@@ -35,14 +35,15 @@
   "applicationCategory": "BusinessApplication",
   "applicationSubCategory": "Vehicle rental and fleet management",
   "operatingSystem": "Any, in a web browser",
-  "description": "A vehicle rental demo: walk round cars, trucks and motorcycles in a rooftop car park, see the price for your dates, mark the condition of the bodywork, and manage bookings from a desk.",
+  "description": "A vehicle rental demo: walk round cars, trucks and motorcycles in a rooftop car park, see the price for your dates, mark the condition of the bodywork, and manage bookings and vehicles from an admin.",
   "featureList": [
     "Nine vehicles to walk round, one of them scanned from a real car",
     "Price by date with long-rental, truck and member rules",
     "Condition sheet marked on the vehicle at pick-up and return",
     "Two vehicles side by side, and the view from the driver's seat",
     "Rental agreement ready to print",
-    "Three-week calendar, day rates, customers and a 90-day report"
+    "Admin with a three-week calendar, day rates, customers and a 90-day report",
+    "Add a vehicle and film it, photograph it or upload its pictures in the page"
   ],
   "creator": { "@type": "Person", "name": "Mazonia", "url": "https://github.com/Mazonia" }
 }
@@ -55,7 +56,7 @@
 <a class="skip" href="#main">Skip to booking</a>
 <header class="top">
   <a class="brand" href="#"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M3 24V3M23 24V3M3 3h20" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M9.5 24V13.5c0-3 1.4-4.6 3.5-4.6s3.5 1.600 3.5 4.600V24z" fill="#ffc61a"/></svg>ApexDrive</a>
-  <nav aria-label="Main"><a href="#" data-nav="book">Book</a><a href="#rentals" data-nav="rentals">My rentals <span id="nav-n" hidden></span></a><a href="#desk" data-nav="desk">Desk</a></nav>
+  <nav aria-label="Main"><a href="#" data-nav="book">Book</a><a href="#rentals" data-nav="rentals">My rentals <span id="nav-n" hidden></span></a><a href="#admin" data-nav="admin">Admin</a></nav>
 </header>
 <p id="live" class="sr" role="status" aria-live="polite"></p>
 
@@ -66,10 +67,12 @@
       <div id="stage">
         <img id="stage-poster" src="assets/shots/volvo.webp" alt="Volvo S90 parked in a bay on a rooftop car park" width="1400" height="900">
         <canvas tabindex="0" role="application" aria-label="Walk round the vehicle. Use the left and right arrow keys to walk, up and down to stand taller or crouch."></canvas>
+        <canvas id="turn" tabindex="0" role="img" aria-label="Film of the vehicle. Use the left and right arrow keys to go round it."></canvas>
+        <p id="bare" hidden>No pictures of this vehicle yet</p>
         <div id="pins" aria-hidden="true"></div>
         <p id="hint">Drag to walk round</p>
         <p id="tag" aria-hidden="true" hidden></p>
-        <div class="looks"><button type="button" id="sit" aria-pressed="false">Sit inside</button><button type="button" id="see" aria-haspopup="dialog">Photographs</button></div>
+        <div class="looks"><button type="button" id="real" hidden>See the film</button><button type="button" id="sit" aria-pressed="false">Sit inside</button><button type="button" id="see" aria-haspopup="dialog">Photographs</button></div>
         <div class="sides" role="group" aria-label="Where to stand"><button type="button" data-side="front">Front</button><button type="button" data-side="left">Left side</button><button type="button" data-side="back">Back</button><button type="button" data-side="right">Right side</button><button type="button" id="walk" aria-pressed="false">Walk round</button><span class="zoom"><button type="button" id="zout" aria-label="Step back">−</button><button type="button" id="zin" aria-label="Step closer">+</button></span></div>
         <div id="veil" aria-hidden="true"></div>
       </div>
@@ -102,33 +105,57 @@
   <div class="rent-main"><div id="rent-stage" class="hold"></div><div id="check"></div></div>
 </section>
 
-<section data-view="desk" class="desk" hidden>
-  <div class="desk-head"><div><h1>Desk</h1><p id="d-sum"></p></div><button type="button" class="btn" id="reset">Reset the sample data</button></div>
-  <div class="two"><div class="card"><h2>Out now</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">With</th><th scope="col">Due</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-out"></tbody></table></div></div>
-  <div class="card"><h2>Booked</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">For</th><th scope="col">From</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-soon"></tbody></table></div></div></div>
-  <div class="card"><h2>Calendar</h2><div id="cal-desk" class="cal"></div></div>
-  <div class="card"><h2>The last 90 days</h2><p id="d-rep-sum" class="quiet"></p><div class="scroll"><table id="d-rep"><thead><tr><th scope="col">Vehicle</th><th scope="col">Days out</th><th scope="col" class="num">Rentals finished</th><th scope="col" class="num">Taken</th></tr></thead><tbody></tbody></table></div></div>
-  <div class="two uneven"><div class="card"><h2>Vehicles</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">Marks</th><th scope="col">Day rate</th><th scope="col">Status</th><th scope="col">3D scan</th></tr></thead><tbody id="d-veh"></tbody></table></div></div>
-  <div class="card"><h2>Customers</h2><div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Tier</th><th scope="col" class="num">Points</th><th scope="col" class="num">Rentals</th><th></th></tr></thead><tbody id="d-cus"></tbody></table></div>
-    <form id="add-customer" class="inline"><label>New customer<input id="c-name" maxlength="60" autocomplete="off" placeholder="Full name"></label><button class="btn">Add</button></form></div></div>
+<section data-view="admin" class="admin" hidden>
+  <nav class="menu" aria-label="Admin"><h1>Admin</h1><a href="#admin" data-menu="today">Today</a><a href="#admin/vehicles" data-menu="vehicles">Vehicles</a><a href="#admin/customers" data-menu="customers">Customers</a><a href="#admin/report" data-menu="report">Report</a></nav>
+  <div class="work">
+    <div id="a-shut" class="card" hidden><h2>Sign in from the rental computer</h2><p>Start the admin on that computer and it opens signed in. To use this phone, choose a vehicle there, press "Use your phone" and point the camera at the code.</p></div>
+    <div data-part="today">
+      <div class="work-head"><div><h2>Today</h2><p id="d-sum"></p></div></div>
+      <div class="two"><div class="card"><h3>Out now</h3><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">With</th><th scope="col">Due</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-out"></tbody></table></div></div>
+      <div class="card"><h3>Booked</h3><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">For</th><th scope="col">From</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-soon"></tbody></table></div></div></div>
+      <div class="card"><h3>Calendar</h3><div id="cal-desk" class="cal"></div></div>
+    </div>
+    <div data-part="vehicles" hidden>
+      <div class="work-head"><div><h2>Vehicles</h2><p id="a-count"></p></div><a class="btn go" href="#admin/add">Add a vehicle</a></div>
+      <div class="card"><ul id="a-list"></ul></div>
+    </div>
+    <div data-part="add" hidden>
+      <div class="work-head"><div><a class="back" href="#admin/vehicles">Vehicles</a><h2>Add a vehicle</h2><p>Next you film it or take its pictures.</p></div></div>
+      <form id="a-form" class="card" novalidate>
+        <label class="wide">Name<input name="name" maxlength="40" autocomplete="off" placeholder="Toyota Corolla"></label>
+        <label>Kind<select name="type"></select></label><label>Year<input name="year" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2019"></label>
+        <label>Price a day, in dollars<input name="rate" type="number" inputmode="decimal" min="1" max="5000" placeholder="60"></label><label>Seats<input name="seats" type="number" inputmode="numeric" min="1" max="60" value="5"></label>
+        <label>Gearbox<select name="gearbox"></select></label><label>Runs on<select name="fuel"></select></label>
+        <label>Length in metres<input name="long" type="number" inputmode="decimal" step="0.01" min="1" max="15"></label><label>Carries, if you like<input name="carry" maxlength="40" autocomplete="off" placeholder="2 large cases"></label>
+        <p id="a-bad" class="cap-bad wide" role="alert"></p>
+        <div class="acts wide"><button class="btn go">Save and go to pictures</button><a class="btn" href="#admin/vehicles">Cancel</a></div>
+      </form>
+    </div>
+    <div data-part="film" hidden>
+      <div class="work-head"><div><a class="back" href="#admin/vehicles">Vehicles</a><h2 id="f-name"></h2><p id="f-seen"></p></div><div id="f-acts" class="acts"></div></div>
+      <p id="f-job" class="card" role="status" hidden></p>
+      <div id="cap"></div>
+      <div id="f-more">
+        <div id="f-phone" class="card" hidden><h3>Use your phone</h3><p class="quiet">Film with the phone and the result comes to this computer.</p><button type="button" class="btn" id="p-go">Show the code</button><div id="p-code"></div></div>
+        <p id="f-public" class="quiet">On this public page your film stays in this browser and nobody else sees it. Run <a href="https://github.com/Mazonia/vehicle-rental-system/tree/main/scan#readme">ApexDrive on your own computer</a> to share films with everyone who opens it there, and to have 3D models made from them.</p>
+        <details><summary>Open a 3D model made elsewhere</summary><p class="quiet">Scanning apps for phones can save one as .ply, .spz or .splat. It stays in this browser.</p><div class="acts"><label class="btn file">Choose the file<input type="file" id="o-file" accept=".ply,.spz,.splat"></label><span id="o-place" class="acts" hidden><button type="button" class="btn" id="o-tip">Stand it up</button><label class="turn-l">Turn it<input type="range" id="o-turn" min="0" max="355" step="5" value="0"></label><button type="button" class="btn go" id="o-go">Show it in the bay</button></span></div><p id="o-say" class="quiet" role="status"></p></details>
+      </div>
+    </div>
+    <div data-part="customers" hidden>
+      <div class="work-head"><div><h2>Customers</h2><p>Points decide the member discount: Silver from 500, Gold from 1,000.</p></div></div>
+      <div class="card"><div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Tier</th><th scope="col" class="num">Points</th><th scope="col" class="num">Rentals</th><th></th></tr></thead><tbody id="d-cus"></tbody></table></div>
+      <form id="add-customer" class="inline"><label>New customer<input id="c-name" maxlength="60" autocomplete="off" placeholder="Full name"></label><button class="btn">Add</button></form></div>
+    </div>
+    <div data-part="report" hidden>
+      <div class="work-head"><div><h2>The last 90 days</h2><p id="d-rep-sum"></p></div></div>
+      <div class="card"><div class="scroll"><table id="d-rep"><thead><tr><th scope="col">Vehicle</th><th scope="col">Days out</th><th scope="col" class="num">Rentals finished</th><th scope="col" class="num">Taken</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <div class="work-foot"><p id="a-kept" class="quiet">This is a demonstration, so the admin is open to everyone. Customers and bookings are samples kept in this browser.</p><button type="button" class="link" id="reset">Reset the sample data</button></div>
+  </div>
 </section>
 </main>
 <dialog id="photos" aria-labelledby="ph-cap"><figure><img id="ph-img" alt=""><figcaption><span id="ph-cap"></span><small id="ph-by"></small></figcaption></figure><div class="ph-bar"><button type="button" class="btn" id="ph-prev">Previous</button><span id="ph-n"></span><button type="button" class="btn" id="ph-next">Next</button><button type="button" class="btn dark" id="ph-shut">Close</button></div></dialog>
-<dialog id="paper" aria-labelledby="pp-title"><div id="sheet"></div><div class="ph-bar"><button type="button" class="btn go" id="pp-print">Print</button><button type="button" class="btn" id="pp-shut">Close</button></div></dialog>
-<dialog id="scan" aria-labelledby="sc-title"><form id="sc-form" novalidate>
-  <div class="sc-body"><h2 id="sc-title">Scan</h2><p class="quiet">Visitors then walk round this very vehicle, with the scratches it has today.</p>
-  <div id="sc-make">
-    <ol class="sc-how"><li>Start at the front and walk once round it, two steps away, for about a minute.</li><li>Keep the whole vehicle and some of the ground in the picture.</li><li>Choose daylight without hard sun, and leave room on every side.</li></ol>
-    <div class="sc-pick"><label class="btn">Film it now<input type="file" id="sc-film" accept="video/*" capture="environment"></label><label class="btn">Choose a film or pictures<input type="file" id="sc-walk" accept="video/*,image/jpeg,image/png,image/webp" multiple></label></div><p id="sc-have" class="quiet">One film, or at least 60 pictures.</p>
-    <label class="check"><input type="checkbox" id="sc-back"><span>I started at the back</span></label>
-    <div class="sc-pick"><label class="btn">Add close-ups<input type="file" id="sc-close" accept="image/jpeg,image/png,image/webp" multiple></label><span class="quiet">Seats, dashboard, boot and any damage</span></div><ul id="sc-shots"></ul>
-    <label>Desk code<input id="sc-code" autocomplete="off" spellcheck="false" maxlength="12"></label>
-  </div>
-  <p id="sc-none">Building a scan takes a computer with a graphics card, and this public page has none behind it. <a href="https://github.com/Mazonia/vehicle-rental-system/tree/main/scan#readme">Run the desk on your own computer</a> and a film from your phone becomes a scan there.</p>
-  <details id="sc-own"><summary>Open a scan made elsewhere</summary><p class="quiet">Scanning apps for phones can save one as .ply, .spz or .splat. It stays in this browser.</p><div class="sc-pick"><label class="btn">Choose the file<input type="file" id="sc-file" accept=".ply,.spz,.splat"></label><button type="button" class="btn" id="sc-tip" hidden>Stand it up</button><label id="sc-turn-l" hidden>Turn it<input type="range" id="sc-turn" min="0" max="355" step="5" value="0"></label></div></details>
-  <div id="sc-now" role="status" hidden><p id="sc-say"></p><progress id="sc-bar" max="1"></progress></div></div>
-  <div class="ph-bar"><button class="btn go" id="sc-go">Make the scan</button><button type="button" class="btn" id="sc-drop" hidden>Remove the scan</button><button type="button" class="btn" id="sc-shut">Close</button></div>
-</form></dialog>
+<dialog id="paper" aria-labelledby="pp-title"><div id="paper-page"><div id="sheet"></div></div><div class="ph-bar"><button type="button" class="btn go" id="pp-print">Print or save as PDF</button><button type="button" class="btn" id="pp-shut">Close</button></div></dialog>
 <footer>
   <p>ApexDrive is a demonstration by <a href="https://github.com/Mazonia">Mazonia</a>. The customers and bookings are samples, and everything you change stays in this browser. <a href="https://github.com/Mazonia/vehicle-rental-system">Source code</a></p>
   <details><summary>Picture credits</summary><p>Car park photograph: Rooftop Day by Greg Zaal, Poly Haven, CC0. Vehicle models from Sketchfab, licensed CC BY 4.0, reduced and recoloured here: {{credits}}. Opel Rekord: scanned from <a href="https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm">a film by Artyom Svetlov</a>, CC BY 4.0, with the street and the number plates taken out. Photographs of real vehicles from Wikimedia Commons, each credited where it is shown. Concrete grain: Concrete Floor 02, Poly Haven, CC0. Typeface: Overpass, SIL Open Font Licence.</p></details>
