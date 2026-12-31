@@ -40,7 +40,9 @@
     "Eight vehicles to walk round from every side",
     "Price by date with long-rental, truck and member rules",
     "Condition sheet marked on the vehicle at pick-up and return",
-    "Three-week calendar, day rates and customers"
+    "Two vehicles side by side, and the view from the driver's seat",
+    "Rental agreement ready to print",
+    "Three-week calendar, day rates, customers and a 90-day report"
   ],
   "creator": { "@type": "Person", "name": "Mazonia", "url": "https://github.com/Mazonia" }
 }
@@ -66,10 +68,13 @@
         <canvas tabindex="0" role="application" aria-label="Walk round the vehicle. Use the left and right arrow keys to walk, up and down to stand taller or crouch."></canvas>
         <div id="pins" aria-hidden="true"></div>
         <p id="hint">Drag to walk round</p>
+        <p id="tag" aria-hidden="true" hidden></p>
+        <div class="looks"><button type="button" id="sit" aria-pressed="false">Sit inside</button><button type="button" id="see" aria-haspopup="dialog">Photographs</button></div>
         <div class="sides" role="group" aria-label="Where to stand"><button type="button" data-side="front">Front</button><button type="button" data-side="left">Left side</button><button type="button" data-side="back">Back</button><button type="button" data-side="right">Right side</button><button type="button" id="walk" aria-pressed="false">Walk round</button><span class="zoom"><button type="button" id="zout" aria-label="Step back">−</button><button type="button" id="zin" aria-label="Step closer">+</button></span></div>
+        <div id="veil" aria-hidden="true"></div>
       </div>
     </div>
-    <div class="strip"><div id="types" class="seg" role="group" aria-label="Show"></div><ul id="fleet">{{fleet}}</ul></div>
+    <div class="strip"><div class="strip-top"><div id="types" class="seg" role="group" aria-label="Show"></div><label class="with">Compare with <select id="with"></select></label></div><ul id="fleet">{{fleet}}</ul><div id="versus" hidden></div></div>
   </div>
   <form id="book-form" class="panel" novalidate>
     <h1>Walk round it before you rent it</h1>
@@ -102,14 +107,17 @@
   <div class="two"><div class="card"><h2>Out now</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">With</th><th scope="col">Due</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-out"></tbody></table></div></div>
   <div class="card"><h2>Booked</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">For</th><th scope="col">From</th><th scope="col" class="num">Total</th><th></th></tr></thead><tbody id="d-soon"></tbody></table></div></div></div>
   <div class="card"><h2>Calendar</h2><div id="cal-desk" class="cal"></div></div>
+  <div class="card"><h2>The last 90 days</h2><p id="d-rep-sum" class="quiet"></p><div class="scroll"><table id="d-rep"><thead><tr><th scope="col">Vehicle</th><th scope="col">Days out</th><th scope="col" class="num">Rentals finished</th><th scope="col" class="num">Taken</th></tr></thead><tbody></tbody></table></div></div>
   <div class="two uneven"><div class="card"><h2>Vehicles</h2><div class="scroll"><table><thead><tr><th scope="col">Vehicle</th><th scope="col">Class</th><th scope="col">Marks</th><th scope="col">Day rate</th><th scope="col">Status</th></tr></thead><tbody id="d-veh"></tbody></table></div></div>
   <div class="card"><h2>Customers</h2><div class="scroll"><table><thead><tr><th scope="col">Name</th><th scope="col">Tier</th><th scope="col" class="num">Points</th><th scope="col" class="num">Rentals</th><th></th></tr></thead><tbody id="d-cus"></tbody></table></div>
     <form id="add-customer" class="inline"><label>New customer<input id="c-name" maxlength="60" autocomplete="off" placeholder="Full name"></label><button class="btn">Add</button></form></div></div>
 </section>
 </main>
+<dialog id="photos" aria-labelledby="ph-cap"><figure><img id="ph-img" alt=""><figcaption><span id="ph-cap"></span><small id="ph-by"></small></figcaption></figure><div class="ph-bar"><button type="button" class="btn" id="ph-prev">Previous</button><span id="ph-n"></span><button type="button" class="btn" id="ph-next">Next</button><button type="button" class="btn dark" id="ph-shut">Close</button></div></dialog>
+<dialog id="paper" aria-labelledby="pp-title"><div id="sheet"></div><div class="ph-bar"><button type="button" class="btn go" id="pp-print">Print</button><button type="button" class="btn" id="pp-shut">Close</button></div></dialog>
 <footer>
   <p>ApexDrive is a demonstration by <a href="https://github.com/Mazonia">Mazonia</a>. The customers and bookings are samples, and everything you change stays in this browser. <a href="https://github.com/Mazonia/vehicle-rental-system">Source code</a></p>
-  <details><summary>Picture credits</summary><p>Car park photograph: Rooftop Day by Greg Zaal, Poly Haven, CC0. Vehicle models from Sketchfab, licensed CC BY 4.0, reduced and recoloured here: {{credits}}. Typeface: Overpass, SIL Open Font Licence.</p></details>
+  <details><summary>Picture credits</summary><p>Car park photograph: Rooftop Day by Greg Zaal, Poly Haven, CC0. Vehicle models from Sketchfab, licensed CC BY 4.0, reduced and recoloured here: {{credits}}. Photographs of real vehicles from Wikimedia Commons, each credited where it is shown. Concrete grain: Concrete Floor 02, Poly Haven, CC0. Typeface: Overpass, SIL Open Font Licence.</p></details>
 </footer>
 <script type="module" src="assets/app.js?{{v}}"></script>
 </body>

@@ -1,6 +1,7 @@
 import { TYPES } from './fleet.js';
 import { quote, money, tierOf, EXTRAS, vehicleCost } from './pricing.js';
-import { createStore, MARKS } from './store.js';
+import { createStore, MARKS, report } from './store.js';
+import { PHOTOS } from './photos.js';
 import { today, add, between, isDate, short, day, parse } from './dates.js';
 import { costChart } from './chart.js';
 
@@ -12,7 +13,7 @@ const h = (tag, a = {}, ...kids) => {
   e.append(...kids.flat().filter((k) => k != null && k !== false)); return e;
 };
 const store = createStore((() => { try { return window.localStorage; } catch { return { getItem: () => null, setItem() {} }; } })());
-const ui = { vehicle: 'C002', from: today(), to: add(today(), 3), extras: [], type: 'All', view: 'book', rental: null, kind: 'Scratch', tab: 'today', said: '' };
+const ui = { vehicle: 'C002', from: today(), to: add(today(), 3), extras: [], type: 'All', view: 'book', rental: null, kind: 'Scratch', other: null };
 const days = () => (isDate(ui.from) && isDate(ui.to) ? between(ui.from, ui.to) : 0);
 const say = (t) => { $('#live').textContent = ''; requestAnimationFrame(() => { $('#live').textContent = t; }); };
 if (!store.free(ui.vehicle, ui.from, ui.to)) ui.to = add(ui.from, 2);
@@ -28,47 +29,68 @@ const words = (v) => ({
 });
 async function park(id) {
   const v = store.vehicle(id); $('#stage-poster').src = `assets/shots/${v.key}.webp`; $('#stage-poster').alt = `${v.name} parked in a bay on a rooftop car park`;
-  if (!stage) return;
+  $('#see').hidden = !PHOTOS[v.key]; if (!stage) return;
   stageEl.classList.add('busy');
   try {
-    const g = await stage.show(v.key); if (!g) return;
-    stage.setSigns(v, words(v)); shown = id; stageEl.classList.add('live'); drawPins(); kick();
+    const o = ui.view === 'book' && ui.other && ui.other !== id ? store.vehicle(ui.other) : null;
+    const g = await stage.show(v.key, o?.key); if (!g) return;
+    if (stage.seated) getOut(); stage.setSigns(v, words(v), o, o && words(o)); shown = id; $('#sit').textContent = seatWords(v); $('#sit').hidden = !!o; stageEl.classList.add('live'); drawPins(); kick(); fillLot();
   } catch { stageEl.classList.remove('live'); }
   stageEl.classList.remove('busy');
 }
+// The rest of the fleet waits across the lane. A bay is empty when its vehicle is out on the dates chosen.
+let lotOn = false;
+function fillLot() {
+  if (!stage || !lotOn) return; const own = ui.view === 'rentals' ? store.booking(ui.rental)?.vehicle : ui.vehicle, book = ui.view !== 'rentals', from = book ? ui.from : today(), n = book ? Math.max(1, days()) : 1;
+  stage.park(store.vehicles().filter((v) => v.id !== own && !(book && v.id === ui.other) && store.free(v.id, from, add(from, n))).map((v) => v.key)).then(kick);
+}
+/* ---------- in the seat ---------- */
+const seatWords = (v) => (v.type === 'Motorcycle' ? 'Sit on it' : 'Sit inside');
+let blink = 0;
+// The picture dips to dark for a moment, as when a door shuts, and comes back from the other side.
+function through(f) { clearTimeout(blink); if (still.matches) { f(); kick(); return; } $('#veil').classList.add('on'); blink = setTimeout(() => { f(); kick(); blink = setTimeout(() => $('#veil').classList.remove('on'), 90); }, 200); }
+function seatUi(on) { stageEl.classList.toggle('seated', on); const b = $('#sit'), v = store.vehicle(shown || ui.vehicle); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? (v.type === 'Motorcycle' ? 'Get off' : 'Get out') : seatWords(v); $('#hint').textContent = on ? 'Drag to look round' : 'Drag to walk round'; $('#hint').hidden = false; $('#tag').hidden = true; }
+function getOut() { stage.sit(false); seatUi(false); }
+function sit() { if (!stage || !shown) return; const on = !stage.seated; stop(); through(() => { if (on && stage.sit(true)) { seatUi(true); say('You are in the seat. Drag or use the arrow keys to look round, Escape to get out.'); } else getOut(); movePins(); }); }
+function turnHead(yaw, pitch) { const l = stage.look; l.yaw = Math.max(-2.3, Math.min(2.3, yaw)); l.pitch = Math.max(-0.95, Math.min(0.6, pitch)); stage.dirty = true; kick(); }
+
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 let last = 0, running = false;
 function kick() { if (!running && stage) { running = true; last = performance.now(); requestAnimationFrame(loop); } }
 function loop(t) {
-  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  const was = last, dt = Math.min(0.05, (t - was) / 1000); last = t;
   if (walking) stage.goal.yaw += dt * 0.34;
   if (still.matches) Object.assign(stage.view, stage.goal);
   const moving = stage.step(dt) || walking;
-  if (moving || stage.dirty) { stage.draw(); movePins(); }
-  if (moving && document.visibilityState === 'visible') requestAnimationFrame(loop); else running = false;
+  let more = false; if (moving || stage.dirty) { stage.draw(); movePins(); more = stage.refine.on; } else more = stage.refine.more((t - was) / 1000);
+  if ((moving || more) && document.visibilityState === 'visible') requestAnimationFrame(loop); else running = false;
 }
 function turnTo(yaw, eye) { stop(); const g = stage.goal, two = Math.PI * 2; g.yaw = yaw + Math.round((g.yaw - yaw) / two) * two; if (eye) g.eye = eye; kick(); }
 function stop() { walking = false; $('#walk').setAttribute('aria-pressed', 'false'); $('#walk').textContent = 'Walk round'; }
 const SIDES = { front: 0.0, left: Math.PI / 2, back: Math.PI, right: -Math.PI / 2 };
 function wireStage() {
   let d = null; const pts = new Map(); let pinch = 0;
-  canvas.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, e); if (pts.size === 1) d = { x: e.clientX, y: e.clientY, yaw: stage.goal.yaw, eye: stage.goal.eye, moved: 0, id: e.pointerId }; else { d = null; pinch = 0; } try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } });
+  canvas.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, e); if (pts.size === 1) d = { x: e.clientX, y: e.clientY, look: { ...stage.look }, yaw: stage.goal.yaw, eye: stage.goal.eye, moved: 0, id: e.pointerId }; else { d = null; pinch = 0; } try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } });
   canvas.addEventListener('pointermove', (e) => {
-    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
-    if (pts.size === 2) { const [a, b] = [...pts.values()], q = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) zoom(q / pinch); pinch = q; return; }
+    if (!pts.has(e.pointerId)) { if (e.pointerType === 'mouse') hover(e); return; } pts.set(e.pointerId, e);
+    if (pts.size === 2) { if (stage.seated) return; const [a, b] = [...pts.values()], q = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) zoom(q / pinch); pinch = q; return; }
     if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.moved = Math.max(d.moved, Math.hypot(dx, dy)); if (d.moved < 5) return;
-    if (walking) stop(); $('#hint').hidden = true; canvas.classList.add('held');
+    if (walking) stop(); $('#hint').hidden = true; $('#tag').hidden = true; canvas.classList.add('held');
+    if (stage.seated) { const f = 1.5 / stage.size[1]; turnHead(d.look.yaw + dx * f, d.look.pitch + dy * f); return; }
     stage.goal.yaw = d.yaw - dx / stage.size[0] * 4.2; if (e.pointerType === 'mouse') stage.goal.eye = Math.min(2.7, Math.max(0.55, d.eye + dy / stage.size[1] * 2.6)); kick();
   });
   const up = (e) => { pts.delete(e.pointerId); canvas.classList.remove('held'); if (d && d.moved < 5 && e.type === 'pointerup') tap(e); d = null; pinch = 0; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerleave', () => { $('#tag').hidden = true; });
   canvas.addEventListener('keydown', (e) => {
+    if (stage.seated) { const l = stage.look, m = { ArrowLeft: [0.2, 0], ArrowRight: [-0.2, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] }[e.key]; if (m) { e.preventDefault(); turnHead(l.yaw + m[0], l.pitch + m[1]); } return; }
     const k = { ArrowLeft: ['yaw', -0.26], ArrowRight: ['yaw', 0.26], ArrowUp: ['eye', 0.2], ArrowDown: ['eye', -0.2] }[e.key];
     if (k) { e.preventDefault(); stop(); stage.goal[k[0]] += k[1]; stage.goal.eye = Math.min(2.7, Math.max(0.55, stage.goal.eye)); kick(); }
     if (e.key === '+' || e.key === '=') zoom(1.15); if (e.key === '-') zoom(1 / 1.15);
   });
   for (const b of document.querySelectorAll('[data-side]')) b.addEventListener('click', () => turnTo(SIDES[b.dataset.side], 1.55));
   $('#walk').addEventListener('click', () => { if (walking) return stop(); walking = true; $('#hint').hidden = true; $('#walk').setAttribute('aria-pressed', 'true'); $('#walk').textContent = 'Stop'; kick(); });
+  $('#sit').addEventListener('click', sit); addEventListener('keydown', (e) => { if (e.key === 'Escape' && stage.seated && !document.querySelector('dialog[open]')) sit(); });
   $('#zin').addEventListener('click', () => zoom(1.25)); $('#zout').addEventListener('click', () => zoom(0.8));
   new ResizeObserver(() => { stage.resize(); kick(); }).observe(stageEl);
   document.addEventListener('visibilitychange', () => { stage.dirty = true; kick(); });
@@ -77,6 +99,11 @@ function wireStage() {
 }
 function zoom(f) { stage.goal.zoom = Math.min(2.4, Math.max(0.8, stage.goal.zoom * f)); kick(); }
 
+// A parked vehicle says what it is under the pointer, and comes over when pressed.
+let hovering = 0;
+function parkedAt(e) { if (!stage || stage.seated || ui.view !== 'book') return null; const r = canvas.getBoundingClientRect(), key = stage.pickParked(e.clientX - r.left, e.clientY - r.top); return key ? store.vehicles().find((v) => v.key === key) : null; }
+function hover(e) { if (hovering) return; hovering = requestAnimationFrame(() => { hovering = 0; const v = parkedAt(e), t = $('#tag'), r = canvas.getBoundingClientRect(); t.hidden = !v; canvas.classList.toggle('over', !!v); if (v) { t.textContent = `${v.name}, ${money(v.rate)} a day`; const w = t.offsetWidth; t.style.transform = `translate(${Math.min(r.width - w - 8, Math.max(8, e.clientX - r.left - w / 2)).toFixed(0)}px,${Math.max(8, e.clientY - r.top - 48).toFixed(0)}px)`; } }); }
+
 /* ---------- marks on the bodywork ---------- */
 const active = () => (ui.view === 'rentals' ? store.booking(ui.rental) : null);
 function pinList() { const b = active(); if (b?.status === 'returned') return b.marksIn || []; return store.marks(shown || ui.vehicle); }
@@ -84,8 +111,9 @@ function drawPins() {
   const b = active(), fresh = new Set(b && b.status !== 'booked' ? store.fresh(b).map((m) => m.p.join()) : []);
   pins.replaceChildren(...pinList().map((m, i) => h('span', { class: fresh.has(m.p.join()) ? 'pin new' : 'pin', title: `${m.kind}, noted ${day(m.since)}` }, String(i + 1)))); movePins();
 }
-function movePins() { if (!stage || !shown) return; const list = pinList(); [...pins.children].forEach((e, i) => { const q = stage.project(list[i].p, list[i].n); e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; e.classList.toggle('off', !q.on); }); }
+function movePins() { if (!stage || !shown) return; pins.hidden = stage.seated || !!stage.beside; if (pins.hidden) return; const list = pinList(); [...pins.children].forEach((e, i) => { const q = stage.project(list[i].p, list[i].n); e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; e.classList.toggle('off', !q.on); }); }
 function tap(e) {
+  if (stage.seated) return; const near = parkedAt(e); if (near) { $('#tag').hidden = true; choose(near.id); say(`${near.name} is in the bay.`); return; }
   const b = active(); if (!b || b.status === 'returned') return;
   const r = canvas.getBoundingClientRect(), hit = stage.pick(e.clientX - r.left, e.clientY - r.top);
   if (!hit) return say('Tap on the vehicle itself to note a mark.');
@@ -101,6 +129,8 @@ function status(v) {
 }
 function strip() {
   $('#types').replaceChildren(...['All', ...Object.keys(TYPES)].map((t) => h('button', { type: 'button', 'aria-pressed': String(ui.type === t), onclick: () => { ui.type = t; strip(); } }, t === 'All' ? 'All' : TYPES[t])));
+  const sel = $('#with'); sel.replaceChildren(h('option', { value: '' }, 'no other'), ...store.vehicles().filter((v) => v.id !== ui.vehicle).map((v) => h('option', { value: v.id, selected: v.id === ui.other }, v.name)));
+  $('#types').hidden = $('#fleet').hidden = !!ui.other; $('#versus').hidden = !ui.other; if (ui.other) versus();
   const box = $('#fleet'), at = box.scrollLeft;
   box.replaceChildren(...store.vehicles().filter((v) => ui.type === 'All' || v.type === ui.type).map((v) => {
     const s = status(v);
@@ -108,7 +138,18 @@ function strip() {
       h('img', { src: `assets/shots/${v.key}-s.webp`, alt: '', width: '240', height: '150', loading: 'lazy' }), h('b', {}, v.name), h('span', {}, `${money(v.rate)} a day`), h('small', { class: s.ok ? 'ok' : 'no' }, s.t)));
   })); box.scrollLeft = at;
 }
-function choose(id, scroll) { ui.vehicle = id; strip(); panel(); charts(); park(id); if (scroll) $('#main').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); }
+// Two vehicles, fact by fact. The sums use the dates in the form.
+function versus() {
+  const two = [ui.vehicle, ui.other].map((id) => store.vehicle(id)), n = Math.max(1, days()), pts = store.me().points;
+  const facts = [['Your dates', (v) => money(quote({ type: v.type, rate: v.rate, days: n, extras: ui.extras, points: pts }).total)], ['Status', (v) => status(v).t], ['A day', (v) => money(v.rate)], ['Seats', (v) => String(v.seats)], ['Gearbox', (v) => v.gearbox], ['Runs on', (v) => v.fuel], ['Length', (v) => `${v.length.toFixed(2)} m`], ['Height', (v) => `${v.height.toFixed(2)} m`], ['Carries', (v) => v.carry]];
+  const cell = (v, [k, f]) => h('td', { class: k === 'Status' ? (status(v).ok ? 'ok' : 'no') : k === 'Your dates' ? 'big' : '' }, f(v)), name = (v) => (v.id === ui.vehicle ? h('span', {}, v.name) : h('button', { type: 'button', class: 'link', 'aria-label': `Book the ${v.name} instead`, onclick: () => { const a = ui.vehicle; ui.vehicle = ui.other; ui.other = a; refresh(); park(ui.vehicle); } }, 'Book this one'));
+  $('#versus').replaceChildren(innerWidth > 860
+    ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, h('span', { class: 'sr' }, 'Vehicle')), facts.map(([k]) => h('th', { scope: 'col' }, k)))), h('tbody', {}, two.map((v) => h('tr', {}, h('th', { scope: 'row' }, h('b', {}, v.name), v.id !== ui.vehicle && h('small', {}, name(v))), facts.map((f) => cell(v, f))))))
+    : h('table', {}, h('thead', {}, h('tr', {}, h('td'), two.map((v) => h('th', { scope: 'col' }, h('b', {}, v.name), v.id !== ui.vehicle && h('small', {}, name(v)))))), h('tbody', {}, facts.map((f) => h('tr', {}, h('th', { scope: 'row' }, f[0]), two.map((v) => cell(v, f)))))),
+    h('button', { type: 'button', class: 'btn small', onclick: () => compare(null) }, 'Stop comparing'));
+}
+function compare(id) { ui.other = id && id !== ui.vehicle ? id : null; strip(); park(ui.vehicle); if (stage && ui.other) { stop(); turnTo(0.5, 1.6); } }
+function choose(id, scroll) { if (id === ui.other) ui.other = null; ui.vehicle = id; strip(); panel(); charts(); park(id); if (scroll) $('#main').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); }
 function panel() {
   const v = store.vehicle(ui.vehicle), n = days(), s = status(v), me = store.me();
   $('#v-name').textContent = v.name; $('#v-spec').textContent = spec(v);
@@ -149,7 +190,7 @@ function calendar(host) {
 const STATUS = { booked: 'Booked', out: 'Out with you', returned: 'Returned' };
 function rentals() {
   const me = store.me(), tier = tierOf(me.points), next = tier === 'Bronze' ? 500 : tier === 'Silver' ? 1000 : null, from = tier === 'Silver' ? 500 : 0;
-  const list = store.state.bookings.filter((b) => b.customer === me.id).sort((a, b) => ['out', 'booked', 'returned'].indexOf(a.status) - ['out', 'booked', 'returned'].indexOf(b.status) || (a.from < b.from ? -1 : 1));
+  const list = store.state.bookings.filter((b) => b.customer === me.id).sort((a, b) => ['out', 'booked', 'returned'].indexOf(a.status) - ['out', 'booked', 'returned'].indexOf(b.status) || (a.from < b.from ? -1 : 1) * (a.status === 'returned' ? -1 : 1));
   if (!list.some((b) => b.id === ui.rental)) ui.rental = list[0]?.id ?? null;
   const b = store.booking(ui.rental);
   $('#points').replaceChildren(h('p', {}, h('b', {}, `${me.points} points`), ` ${tier} member`), h('div', { class: 'meter', role: 'img', 'aria-label': next ? `${me.points} of ${next} points` : 'Gold reached' }, h('i', { style: `width:${next ? Math.max(2, (me.points - from) / (next - from) * 100) : 100}%` })),
@@ -162,15 +203,42 @@ function rentals() {
       h('p', {}, { booked: 'Pick a kind of mark, then tap the vehicle where you see it. The sheet is kept with your rental, so old damage is never yours.', out: `Anything noted now is listed as new since ${day(b.from)}.`, returned: fresh.size ? `${fresh.size} new ${fresh.size === 1 ? 'mark' : 'marks'} on this rental.` : 'No new marks on this rental.' }[b.status])),
     can && h('div', { class: 'seg', role: 'group', 'aria-label': 'Kind of mark' }, MARKS.map((k) => h('button', { type: 'button', 'aria-pressed': String(ui.kind === k), onclick: () => { ui.kind = k; rentals(); } }, k))),
     h('ol', { class: 'marks' }, marks.length ? marks.map((m, i) => h('li', {}, h('span', { class: fresh.has(m.p.join()) ? 'no new' : 'no' }, String(i + 1)), h('button', { type: 'button', class: 'link', onclick: () => stage && turnTo(Math.atan2(m.p[0] + m.n[0] * 2, m.p[2] + m.n[2] * 2), 1.4) }, `${m.kind}, ${where(m, v)}`), h('small', {}, fresh.has(m.p.join()) ? 'New' : `Since ${day(m.since)}`), can && m.since === today() && (b.status === 'booked' || fresh.has(m.p.join())) && h('button', { type: 'button', class: 'x', 'aria-label': `Remove mark ${i + 1}`, onclick: () => store.removeMark(b.vehicle, i) }, 'Remove'))) : h('li', { class: 'quiet' }, 'No marks noted.')),
-    h('div', { class: 'acts' }, b.status === 'booked' && h('button', { type: 'button', class: 'btn go', disabled: b.from > today(), onclick: () => { store.handOver(b.id); say('Sheet agreed. The vehicle is out with you.'); } }, 'Agree and take the keys'), b.status === 'booked' && h('button', { type: 'button', class: 'btn', onclick: () => { store.cancel(b.id); say('Booking cancelled.'); } }, 'Cancel booking'),
-      b.status === 'out' && h('button', { type: 'button', class: 'btn go', onclick: () => { const r = store.takeBack(b.id); say(`Returned with ${r.fresh || 'no'} new ${r.fresh === 1 ? 'mark' : 'marks'}. ${r.points} points added.`); } }, 'Hand back the keys'), b.status === 'booked' && b.from > today() && h('p', { class: 'quiet' }, `The keys are ready on ${short(b.from)}.`)));
-  if (shown !== b.vehicle) park(b.vehicle); else drawPins();
+    h('div', { class: 'acts' }, b.status === 'booked' && h('button', { type: 'button', class: 'btn go', disabled: b.from > today(), onclick: () => { store.handOver(b.id); say('Sheet agreed. The vehicle is out with you.'); } }, 'Agree and take the keys'), b.status === 'booked' && h('button', { type: 'button', class: 'btn', onclick: () => { store.cancel(b.id); say('Booking cancelled.'); } }, 'Cancel'),
+      b.status === 'out' && h('button', { type: 'button', class: 'btn go', onclick: () => { const r = store.takeBack(b.id); say(`Returned with ${r.fresh || 'no'} new ${r.fresh === 1 ? 'mark' : 'marks'}. ${r.points} points added.`); } }, 'Hand back the keys'), b.status === 'returned' && h('button', { type: 'button', class: 'btn', onclick: () => { ui.view = 'book'; location.hash = ''; choose(b.vehicle, true); } }, 'Rent it again'), h('button', { type: 'button', class: 'btn', onclick: () => paper(b) }, 'Agreement'), b.status === 'booked' && b.from > today() && h('p', { class: 'quiet' }, `The keys are ready on ${short(b.from)}.`)));
+  if (shown !== b.vehicle || stage?.beside) park(b.vehicle); else drawPins();
 }
 const pinListFor = (b) => (b.status === 'returned' ? b.marksIn || [] : store.marks(b.vehicle));
 function where(m, v) {
   const z = m.p[2] / (v.length / 2), side = m.n[1] > 0.75 ? (z > 0.35 ? 'bonnet' : m.p[1] > v.height * 0.8 ? 'roof' : 'top') : Math.abs(m.n[2]) > Math.abs(m.n[0]) ? (m.n[2] > 0 ? 'front' : 'back') : `${m.n[0] > 0 ? 'left' : 'right'} side`;
   return side.endsWith('side') ? `${side}, ${z > 0.33 ? 'towards the front' : z < -0.33 ? 'towards the back' : 'middle'}` : side;
 }
+
+/* ---------- the agreement on paper ---------- */
+function paper(b) {
+  const v = store.vehicle(b.vehicle), n = between(b.from, b.to), who = store.customer(b.customer), full = (d) => parse(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const row = (k, x) => h('div', {}, h('dt', {}, k), h('dd', {}, x)), out = b.marksOut || store.marks(b.vehicle), fresh = b.status === 'returned' ? store.fresh(b) : [], back = b.status === 'returned';
+  const marks = (l, none) => (l.length ? h('table', {}, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Mark'), h('th', { scope: 'col' }, 'Where'), h('th', { scope: 'col' }, 'First noted'))), h('tbody', {}, l.map((m) => h('tr', {}, h('td', {}, m.kind), h('td', {}, where(m, v)), h('td', {}, day(m.since)))))) : h('p', {}, none));
+  $('#sheet').replaceChildren(
+    h('header', {}, h('h2', { id: 'pp-title' }, 'Rental agreement'), h('p', {}, `ApexDrive, rental ${b.id}`)),
+    h('dl', {}, row('Renter', who.name), row('Vehicle', `${v.name}, ${v.year}`), row('Collected', full(b.from)), row('Brought back', full(b.to)), row('Length of rental', `${n} ${n === 1 ? 'day' : 'days'}`)),
+    h('h3', {}, 'Price'), h('table', { class: 'price' }, h('tbody', {}, (b.lines.length ? b.lines : [{ label: 'Rental', amount: b.total }]).map((l) => h('tr', {}, h('td', {}, l.label), h('td', { class: 'num' }, money(l.amount)))), h('tr', { class: 'total' }, h('th', { scope: 'row' }, 'Total'), h('td', { class: 'num' }, money(b.total))))),
+    h('h3', {}, 'Condition at collection'), marks(out, 'No marks on the vehicle.'), back && h('h3', {}, 'New marks on return'), back && marks(fresh, 'None.'),
+    h('div', { class: 'sign' }, h('p', {}, 'Renter, name and date'), h('p', {}, 'For ApexDrive, name and date')), h('p', { class: 'quiet' }, 'Sample document from a demonstration. It is not a contract.'));
+  $('#paper').showModal(); $('#sheet').scrollTop = 0;
+}
+$('#pp-print').addEventListener('click', () => print()); $('#pp-shut').addEventListener('click', () => $('#paper').close());
+
+/* ---------- photographs ---------- */
+let shot = 0, roll = [];
+function photo(i) {
+  shot = (i + roll.length) % roll.length; const p = roll[shot], key = store.vehicle(ui.view === 'rentals' ? shown || ui.vehicle : ui.vehicle).key, im = $('#ph-img');
+  im.width = p.w; im.height = p.h; im.src = `assets/photos/${key}-${shot + 1}.webp`; im.alt = p.t; $('#ph-cap').textContent = p.t; $('#ph-n').textContent = `${shot + 1} of ${roll.length}`;
+  $('#ph-by').replaceChildren('Photograph by ', h('a', { href: p.page, target: '_blank', rel: 'noopener' }, p.by), ', ', p.url ? h('a', { href: p.url, target: '_blank', rel: 'noopener' }, p.lic) : p.lic.toLowerCase());
+}
+$('#see').addEventListener('click', () => { stop(); roll = PHOTOS[store.vehicle(ui.view === 'rentals' ? shown || ui.vehicle : ui.vehicle).key] || []; if (!roll.length) return; photo(0); $('#photos').showModal(); });
+$('#ph-prev').addEventListener('click', () => photo(shot - 1)); $('#ph-next').addEventListener('click', () => photo(shot + 1)); $('#ph-shut').addEventListener('click', () => $('#photos').close());
+$('#photos').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') photo(shot - 1); if (e.key === 'ArrowRight') photo(shot + 1); });
+for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 
 /* ---------- desk ---------- */
 function desk() {
@@ -186,6 +254,9 @@ function desk() {
     h('td', {}, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !v.off, onchange: (e) => store.setOff(v.id, !e.target.checked) }), h('span', {}, 'On the road'))))));
   $('#d-cus').replaceChildren(...store.state.customers.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.name), h('td', {}, tierOf(c.points)), h('td', { class: 'num' }, c.points.toLocaleString('en-US')), h('td', { class: 'num' }, String(B.filter((b) => b.customer === c.id).length)), h('td', { class: 'act' }, c.id === store.state.me ? h('small', {}, 'Renting now') : btn('Rent as', () => store.setMe(c.id))))));
   calendar($('#cal-desk'));
+  const R = report(store.vehicles(), B, t), most = Math.max(1, ...R.rows.map((x) => x.out));
+  $('#d-rep-sum').textContent = `${R.out} days out across the fleet. ${R.rentals} rentals finished and brought in ${money(R.taken)}.`;
+  $('#d-rep tbody').replaceChildren(...R.rows.map((x) => h('tr', {}, h('th', { scope: 'row' }, x.name), h('td', { class: 'days', title: `${x.name}: out ${x.out} of ${R.span} days` }, h('span', {}, h('i', { style: `width:calc((100% - 36px)*${(x.out / most).toFixed(3)})` }), h('b', {}, String(x.out)))), h('td', { class: 'num' }, String(x.rentals)), h('td', { class: 'num' }, money(x.taken)))));
 }
 const none = (t) => h('tr', {}, h('td', { colspan: '5', class: 'quiet' }, t));
 
@@ -194,23 +265,25 @@ function route() {
   const v = location.hash.replace(/^#\/?/, ''); ui.view = ['rentals', 'desk'].includes(v) ? v : 'book';
   for (const s of document.querySelectorAll('[data-view]')) s.hidden = s.dataset.view !== ui.view;
   for (const a of document.querySelectorAll('[data-nav]')) a.toggleAttribute('aria-current', a.dataset.nav === ui.view);
+  if (stage?.seated) getOut(); $('#tag').hidden = true; canvas.classList.remove('over');
   if (ui.view !== 'desk') $(ui.view === 'rentals' ? '#rent-stage' : '#book-stage').prepend(stageEl);
   if (['cost', 'dates'].includes(v)) $(`#${v}-sec`).scrollIntoView(); else scrollTo(0, 0);
-  refresh(); if (ui.view === 'book' && shown !== ui.vehicle) park(ui.vehicle); else drawPins();
+  refresh(); if (ui.view === 'book' && (shown !== ui.vehicle || !!stage?.beside !== !!ui.other)) park(ui.vehicle); else drawPins();
 }
 function refresh() {
   const n = store.state.bookings.filter((b) => b.customer === store.state.me && b.status !== 'returned').length; $('#nav-n').textContent = n ? String(n) : ''; $('#nav-n').hidden = !n;
-  if (ui.view === 'book') { strip(); panel(); charts(); drawPins(); } if (ui.view === 'rentals') rentals(); if (ui.view === 'desk') desk();
+  if (ui.view === 'book') { strip(); panel(); charts(); drawPins(); fillLot(); } if (ui.view === 'rentals') rentals(); if (ui.view === 'desk') desk();
 }
 store.subscribe(refresh);
 $('#from').addEventListener('change', (e) => { const n = Math.max(1, days()); if (!isDate(e.target.value) || e.target.value < today()) { e.target.value = ui.from; return; } ui.from = e.target.value; if (ui.to <= ui.from) ui.to = add(ui.from, n); refresh(); });
 $('#to').addEventListener('change', (e) => { if (isDate(e.target.value)) ui.to = e.target.value; refresh(); });
+$('#with').addEventListener('change', (e) => compare(e.target.value));
 $('#who').addEventListener('change', (e) => store.setMe(e.target.value));
 $('#book-form').addEventListener('submit', (e) => { e.preventDefault(); const r = store.book({ vehicle: ui.vehicle, from: ui.from, to: ui.to, extras: ui.extras }); if (r.error) { $('#note').textContent = r.error; return; } ui.rental = r.booking.id; ui.extras = []; location.hash = '#rentals'; say(`${store.vehicle(r.booking.vehicle).name} booked from ${short(r.booking.from)}.`); });
 $('#add-customer').addEventListener('submit', (e) => { e.preventDefault(); const i = $('#c-name'), c = store.addCustomer(i.value); if (c) { i.value = ''; say(`${c.name} added.`); } else say('Enter a name of at least two letters.'); });
 $('#reset').addEventListener('click', () => { if ($('#reset').dataset.sure) { store.reset(); delete $('#reset').dataset.sure; $('#reset').textContent = 'Reset the sample data'; say('Sample data reset.'); } else { $('#reset').dataset.sure = 1; $('#reset').textContent = 'Press again to clear every change'; } });
 addEventListener('hashchange', route);
-let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; if (ui.view === 'book') charts(); else if (ui.view === 'desk') desk(); } });
+let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; if (ui.view === 'book') { charts(); if (ui.other) versus(); } else if (ui.view === 'desk') desk(); } });
 route();
 
 /* ---------- start ---------- */
@@ -224,6 +297,7 @@ route();
     stage = await createStage(canvas, { base: 'assets/', small }); window.__stage = stage;
     stage.resize(); wireStage(); if (!still.matches) stage.view.yaw = 1.25;
     await park(ui.view === 'rentals' && ui.rental ? store.booking(ui.rental).vehicle : ui.vehicle);
+    if (!small) setTimeout(() => { lotOn = true; fillLot(); }, 600);
   } catch (e) { stage = null; stageEl.classList.add('flat'); console.info('Showing still pictures instead of the 3D view.', e && e.message); }
   ready();
 })();

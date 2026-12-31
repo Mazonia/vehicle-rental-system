@@ -20,10 +20,17 @@ A vehicle rental system written in object-oriented Java, with a browser demo. Th
 ![Marking scratches on a Honda Civic](.github/readme/condition-sheet.webp)
 
 - Eight vehicles to walk round by dragging, with the arrow keys or with the side buttons. Their length, seats and price are painted on the concrete.
+- The rest of the fleet is parked across the lane. A bay is empty when its vehicle is out on the chosen dates, and pressing a parked vehicle brings it over. Phones leave this row out to save data.
+- "Sit inside" moves the viewer to the driver's seat, where dragging turns the head.
+- Photographs of real vehicles of the same model or kind, each with its author and licence.
+- Two vehicles side by side in neighbouring bays, with their facts and the price for the same dates.
 - Prices follow the Java rules: 10% off a car after seven days, one $50 charge for a truck, then the Silver or Gold discount.
 - A booking cannot overlap another one. A three-week calendar shows what is free.
 - The condition sheet keeps the marks that were there before the rental apart from new ones.
-- The desk hands vehicles over, takes them back, changes day rates and adds customers.
+- The desk hands vehicles over, takes them back, changes day rates and adds customers. It also shows how many days each vehicle was out in the last 90 days and what it brought in.
+- Every rental has an agreement that can be printed, with the price lines and the marks on the vehicle.
+
+![The view from the driver's seat of the Volvo S90](.github/readme/driver-seat.webp)
 
 The demo runs on its own and does not call the Java code. Its data is made up and stays in the visitor's browser, so it has no accounts and no server. Where 3D graphics are missing or data saving is on, it shows still pictures instead.
 
@@ -71,4 +78,4 @@ pom.xml                     Maven build
 
 ## Licence
 
-The code is MIT. See [LICENSE](LICENSE). The vehicle models, photograph and typeface in `assets/` have their own licences, listed in [assets/CREDITS.md](assets/CREDITS.md).
+The code is MIT. See [LICENSE](LICENSE). The vehicle models, photographs and typeface in `assets/` have their own licences, listed in [assets/CREDITS.md](assets/CREDITS.md).

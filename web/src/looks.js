@@ -1,6 +1,6 @@
 // Material corrections per vehicle. Names come from the original model files.
 const paint = (color, extra) => ({ color, metalness: 0, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03, ...extra });
-const metallic = (color, extra) => ({ color, metalness: 0.55, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.03, ...extra });
+const metallic = (color, extra) => ({ color, metalness: 0.88, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03, ...extra });
 const glass = (opacity = 0.42, color = '#06090a') => ({ color, metalness: 0, roughness: 0.02, transparent: true, opacity, clearcoat: 0, ior: 1.55, map: null, roughnessMap: null, metalnessMap: null });
 const lens = (extra) => ({ metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, transparent: false, opacity: 1, ...extra });
 
@@ -15,10 +15,10 @@ export const LOOKS = {
     krmlgtbdy85_headlights: lens(), wheel_truck_stamp: { metalness: 0.4, roughness: 0.45 }, GEN4DR_INTERIOR: { metalness: 0, roughness: 0.8 }, tier_1o: { metalness: 0 },
   },
   van: {
-    Body: metallic('#20507f'), UCB_GLASS_CLEAN: glass(0.55), UCB_BOTTOM: { metalness: 0, metalnessMap: null, roughness: 0.6, roughnessMap: null }, SHVAN95_HEADLIGHTS: lens(),
+    Body: metallic('#2f6ba6', { metalness: 0.7 }), UCB_GLASS_CLEAN: glass(0.55), UCB_BOTTOM: { metalness: 0, metalnessMap: null, roughness: 0.6, roughnessMap: null }, SHVAN95_HEADLIGHTS: lens(),
   },
   vespa: {
-    material: paint('#9cc4b7', { map: null, normalMap: null, roughnessMap: null, metalnessMap: null }), chrome: { roughness: 0.08, color: '#e6e6e6' }, Material_57: { roughness: 0.6 }, Material_72: { roughness: 0.2 },
+    material: paint('#9cc4b7', { map: null, normalMap: null, roughnessMap: null, metalnessMap: null, flip: true }), chrome: { roughness: 0.08, color: '#e6e6e6' }, Material_57: { roughness: 0.6 }, Material_72: { roughness: 0.2 }, Material_84: { flip: true },
   },
   bike: {
     Paint: paint('#b30c08'), Glass: glass(0.35), Red_Plastic_Shiny: lens({ color: '#8c0503' }), Chrome: { roughness: 0.08 }, Black_Paint: { clearcoat: 1, clearcoatRoughness: 0.05 },
@@ -31,7 +31,7 @@ export const LOOKS = {
     'Material.008': { roughness: 0.05 }, 'Material.003': lens({ color: '#c46a05' }), redplastic: lens({ color: '#8f0b06' }),
   },
   volvo: {
-    Car_Paint: metallic('#a9b2ba'), Glass: glass(0.62), Glass_headlights: glass(0.18), Glass_wavey: glass(0.2), Glass_Taillight: glass(0.35, '#4a0503'), Translucent_Glass: lens({ color: '#8a0d08' }), 'Translucent_Glass.001': lens({ color: '#7c0a06' }),
+    Car_Paint: metallic('#bfc6ce'), Glass: glass(0.62), Glass_headlights: glass(0.18), Glass_wavey: glass(0.2), Glass_Taillight: glass(0.35, '#4a0503'), Translucent_Glass: lens({ color: '#8a0d08' }), 'Translucent_Glass.001': lens({ color: '#7c0a06' }),
     GlassRunninglight: lens({ color: '#dfe3e4' }), turnsignal: lens({ color: '#a34a05' }), Turn_signaltaillight: lens({ color: '#8a0d08' }), rubber: { roughness: 0.7 }, 'Tire.001': { roughness: 0.92 },
   },
 };
