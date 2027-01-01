@@ -20,10 +20,12 @@ export function past(t = today()) {
     return { id: 1017 + i, vehicle, customer, from: add(t, -a), to: add(t, -z), status: 'returned', extras, lines: q.lines, total: q.total, marksOut: [], marksIn: found };
   });
 }
+// Both can be seen on the photographs of the Opel.
 const SEEDED = (t) => ({
-  T002: [{ kind: 'Dent', p: [0.02, 0.52, -2.42], n: [0, 0, -1], since: add(t, -40) }],
-  T004: [{ kind: 'Scratch', p: [1.06, 1.62, -0.6], n: [1, 0, 0], since: add(t, -21) }],
+  C003: [{ kind: 'Crack', pic: 'rekord-3', x: 0.425, y: 0.656, since: add(t, -42) }, { kind: 'Chip', pic: 'rekord-4', x: 0.31, y: 0.5, since: add(t, -42) }],
 });
+// A mark is a point on one of the vehicle's pictures, as a share of its width and height.
+export const markKey = (m) => `${m.pic} ${m.x} ${m.y}`;
 export function seed(t = today()) {
   const customers = [
     { id: 'K1', name: 'Ama Mensah', points: 480 },
@@ -51,8 +53,8 @@ export function seed(t = today()) {
 export function clean(raw, t = today()) {
   if (!raw || raw.v !== 2 || !Array.isArray(raw.customers) || !Array.isArray(raw.bookings)) return null;
   const num = (x, lo, hi) => typeof x === 'number' && x >= lo && x <= hi;
-  const mark = (m) => m && MARKS.includes(m.kind) && [m.p, m.n].every((a) => Array.isArray(a) && a.length === 3 && a.every((x) => num(x, -9, 9))) && isDate(m.since);
-  const list = (a) => (Array.isArray(a) ? a.filter(mark).slice(0, 60) : null);
+  const mark = (m) => m && MARKS.includes(m.kind) && typeof m.pic === 'string' && /^[\w.-]{1,80}$/.test(m.pic) && num(m.x, 0, 1) && num(m.y, 0, 1) && isDate(m.since);
+  const list = (a) => (Array.isArray(a) ? a.filter(mark).slice(0, 60).map(({ kind, pic, x, y, since }) => ({ kind, pic, x, y, since })) : null);
   const line = (l) => l && text(l.label, 60) && num(l.amount, -1e6, 1e6);
   const customers = raw.customers.filter((c) => c && typeof c.id === 'string' && text(c.name, 60) && num(c.points, 0, 1e6)).map((c) => ({ id: c.id.slice(0, 12), name: text(c.name, 60), points: Math.floor(c.points) })).slice(0, 200);
   if (!customers.length) return null;
@@ -107,7 +109,7 @@ export function createStore(storage) {
       s.bookings.push(b); save(); return { booking: b };
     },
     cancel(id) { const b = api.booking(id); if (b?.status === 'booked') { s.bookings = s.bookings.filter((x) => x !== b); save(); } },
-    addMark(vehicle, m) { (s.marks[vehicle] ||= []).push({ kind: m.kind, p: m.p.map((x) => +x.toFixed(3)), n: m.n.map((x) => +x.toFixed(2)), since: today() }); save(); },
+    addMark(vehicle, m) { (s.marks[vehicle] ||= []).push({ kind: m.kind, pic: m.pic, x: +m.x.toFixed(4), y: +m.y.toFixed(4), since: today() }); save(); },
     removeMark(vehicle, i) { s.marks[vehicle]?.splice(i, 1); save(); },
     handOver(id) { const b = api.booking(id); if (b?.status !== 'booked') return; b.status = 'out'; b.marksOut = structuredClone(api.marks(b.vehicle)); save(); },
     takeBack(id) {
@@ -116,7 +118,7 @@ export function createStore(storage) {
       b.status = 'returned'; b.marksIn = structuredClone(api.marks(b.vehicle)); c.points += pts; save();
       return { points: pts, fresh: api.fresh(b).length };
     },
-    fresh: (b) => { const then = new Set((b.marksOut || api.marks(b.vehicle)).map((m) => m.p.join())); return (b.marksIn || api.marks(b.vehicle)).filter((m) => !then.has(m.p.join())); },
+    fresh: (b) => { const then = new Set((b.marksOut || api.marks(b.vehicle)).map(markKey)); return (b.marksIn || api.marks(b.vehicle)).filter((m) => !then.has(markKey(m))); },
     setRate(id, r) { const n = Number(r); if (byId(id) && n >= 1 && n <= 5000) { s.rates[id] = Math.round(n * 100) / 100; save(); return true; } return false; },
     setOff(id, v) { if (byId(id)) { if (v) s.off[id] = true; else delete s.off[id]; save(); } },
     addCustomer(name) { const n = text(name, 60); if (n.length < 2 || s.customers.length >= 200) return null; const c = { id: 'K' + (Math.max(0, ...s.customers.map((x) => parseInt(x.id.slice(1), 10) || 0)) + 1), name: n, points: 0 }; s.customers.push(c); save(); return c; },

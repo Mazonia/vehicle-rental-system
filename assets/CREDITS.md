@@ -1,57 +1,112 @@
-# Credits for the demo's pictures and models
-
-## Vehicles
-
-The models come from Sketchfab under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were changed for this project: scaled to real size, reduced in detail, recoloured, given baked shading and compressed.
-
-| File | Model | Author |
-| --- | --- | --- |
-| `vehicles/volvo.glb` | [Volvo S90 Recharge](https://sketchfab.com/3d-models/9462b07c10244fd4a28d86846dc9e3a9) | lazercar |
-| `vehicles/civic.glb` | [Honda Civic Type R 98](https://sketchfab.com/3d-models/b9604dd71c6546ec842702682019492a) | tiedtke |
-| `vehicles/defender.glb` | [Land Rover Defender 110](https://sketchfab.com/3d-models/5773ec04488b46148816b5f7a9f3f44f) | meeww |
-| `vehicles/nissan.glb` | [Nissan 4x4](https://sketchfab.com/3d-models/9d39d85373e14f54a02b95f0e2852546) | Gabee |
-| `vehicles/van.glb` | [Shvan '92](https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f) | Daniel Zhabotinsky |
-| `vehicles/lct.glb` | [LCT 3000 '95](https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa) | Daniel Zhabotinsky |
-| `vehicles/bike.glb` | [Three Cylinder Naked Street Bike](https://sketchfab.com/3d-models/0897a975845647919728095d117a6255) | Jamie Hamel-Smith |
-| `vehicles/vespa.glb` | [Vespa](https://sketchfab.com/3d-models/bf3699774a564ecb9671146281859b41) | Stéphane Agullo |
-
-`vehicles/far/` holds lighter copies of the same models for the parked row.
-
-Vehicle names and badges belong to their makers. This project has no link with them.
-
-## Scan
-
-`scans/rekord.spz`, its lighter copy `scans/rekord-far.spz`, the close-ups `scans/rekord-1.webp` to `rekord-4.webp` and the pictures `shots/rekord.webp` and `shots/rekord-s.webp` are made from the film [Opel Rekord, Novaya Basmannaya street 21 s1, Moscow](https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm) by Artyom Svetlov, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the film was turned into a 3D scan with `scan/make.py`, the street was cut away, the number plates were replaced by blank ones, and the close-ups were cropped. Its year and price in the demo are sample data.
-
-## Car park
-
-`place/` is made from [Rooftop Day](https://polyhaven.com/a/rooftop_day) by Greg Zaal, Poly Haven, CC0. A few objects were painted out so that the viewer can move through the photograph. `place/ground.webp` is the grain of [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), Poly Haven, CC0.
+# Credits for the demo's pictures
 
 ## Photographs
 
-All from Wikimedia Commons, made smaller here and otherwise unchanged. Each keeps its own licence. Where a caption says "of the same kind", the photograph shows another make or model.
+All from Wikimedia Commons. The pictures of a vehicle all show one and the same vehicle. They were made smaller here, and `-m` and `-s` files are smaller copies of the same pictures. Pictures under a CC BY-SA licence stay under that licence in the form used here.
 
-| File | Photograph | Author | Licence |
+Other changes:
+
+- Volvo S90, right side: cropped.
+- Isuzu Elf, front left and back right: the name of the company that owns the truck was painted out.
+- Opel Rekord: still pictures from a film, cropped, the back view turned level, number plates painted over.
+
+Prices, and the years of the Opel, the Isuzu, the Triumph and the Promax, are sample data. Vehicle names and badges belong to their makers. This project has no link with them or with the photographers.
+
+| File | Picture | Author | Licence |
 | --- | --- | --- | --- |
-| `photos/civic-1.webp` | [1997 Honda Civic Type R](https://commons.wikimedia.org/wiki/File:1997_Honda_Civic_Type_R_%28EK9%29,_front_left.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
-| `photos/civic-2.webp` | [1997 Honda Civic Type R, from behind](https://commons.wikimedia.org/wiki/File:1997_Honda_Civic_Type_R_%28EK9%29,_rear_left.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
-| `photos/volvo-1.webp` | [Volvo S90](https://commons.wikimedia.org/wiki/File:00_volvo_s90_1.jpg) | Benespit | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `photos/volvo-2.webp` | [Volvo S90, from behind](https://commons.wikimedia.org/wiki/File:00_volvo_s90_2.jpg) | Benespit | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `photos/volvo-3.webp` | [Dashboard of a 2016 Volvo S90](https://commons.wikimedia.org/wiki/File:2016_Volvo_S90_Inscription_dash.jpg) | Herranderssvensson | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
-| `photos/defender-1.webp` | [Land Rover Defender](https://commons.wikimedia.org/wiki/File:Land_Rover_Defender_%28L316%29_Classic-Days_2022_DSC_0164.jpg) | Alexander Migl | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `photos/defender-2.webp` | [Land Rover Defender of the Austrian mountain rescue](https://commons.wikimedia.org/wiki/File:2017-07-22_%2836%29_Land_Rover_Defender_of_%C3%96sterreichischer_Bergrettungsdienst_Lunz_am_See_at_Ybbstaler_H%C3%BCtte_at_D%C3%BCrrenstein_%28Ybbstaler_Alpen%29.jpg) | GT1976 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `photos/nissan-1.webp` | [1990 Nissan pickup](https://commons.wikimedia.org/wiki/File:1990_Nissan_Hardbody_Pick-Up_%2834366938285%29.jpg) | Greg Gjerdingen | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
-| `photos/nissan-2.webp` | [Cab of a 1990 Nissan pickup](https://commons.wikimedia.org/wiki/File:1990_Nissan_Hardbody_Pick-Up_%2834325490676%29.jpg) | Greg Gjerdingen | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
-| `photos/van-1.webp` | [Chevrolet Express, a van of the same kind](https://commons.wikimedia.org/wiki/File:Chevrolet-Express-Van.jpg) | IFCAR | Public domain |
-| `photos/van-2.webp` | [1990 Chevrolet, a van of the same kind](https://commons.wikimedia.org/wiki/File:1990_Chevrolet_CG_21305.jpg) | ArildV | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `photos/lct-1.webp` | [Isuzu NPR-HD, a truck of the same kind](https://commons.wikimedia.org/wiki/File:2024_Isuzu_NPR-HD_Box_Truck_in_Mineral_White,_front_left,_2026-05-09.jpg) | Elise240SX | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `photos/lct-2.webp` | [Isuzu NPR, a truck of the same kind](https://commons.wikimedia.org/wiki/File:Isuzu_NPR_box_truck_in_red_%28TR%29.jpg) | Mr.choppers | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
-| `photos/bike-1.webp` | [Triumph Street Triple, a bike of the same kind](https://commons.wikimedia.org/wiki/File:Moscow,_Triumph_Street_Triple_black-silver-red,_Sept_2026_02.jpg) | Retired electrician | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
-| `photos/bike-2.webp` | [Triumph Street Triple, from behind](https://commons.wikimedia.org/wiki/File:Moscow,_Triumph_Street_Triple_black-silver-red,_Sept_2026_03.jpg) | Retired electrician | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
-| `photos/bike-3.webp` | [Instruments of a 2014 Triumph Street Triple R](https://commons.wikimedia.org/wiki/File:2014_Triumph_Street_Triple_R_matte_graphite_instruments.JPG) | Dennis Bratland | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `photos/vespa-1.webp` | [Vespa in Alderley, Queensland](https://commons.wikimedia.org/wiki/File:Vesper_scooter_South_Pine_Rd_Alderley_P1270454.jpg) | John Robert McPherson | [CC0](https://creativecommons.org/publicdomain/zero/1.0) |
-| `photos/vespa-2.webp` | [Vespa in the museum at Trauttmansdorff Castle](https://commons.wikimedia.org/wiki/File:Schloss_Trauttmansdorff_22.jpg) | Thomas Hummel | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-| `photos/vespa-3.webp` | [LML NV, a scooter of the same kind](https://commons.wikimedia.org/wiki/File:Lml_NV_Scooter.JPG) | Samihasib | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
+| `photos/civic-front.webp` | [Front](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_01.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-fl.webp` | [Front left](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_07.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-left.webp` | [Left side](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_13.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-bl.webp` | [Back left](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_25.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-back.webp` | [Back](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-br.webp` | [Back right](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_40.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-right.webp` | [Right side](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_53.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-fr.webp` | [Front right](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_113.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-top.webp` | [From above](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_117.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-dash.webp` | [Dashboard](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_23.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-driver.webp` | [Driver’s seat](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_64.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-rear.webp` | [Back seats](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_19.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-boot.webp` | [Boot](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_31.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-steering.webp` | [Steering wheel](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_93.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/civic-wheel.webp` | [Wheel](https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_08.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-front.webp` | [Front](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2870%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-fl.webp` | [Front left](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2863%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-left.webp` | [Left side](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2854%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-bl.webp` | [Back left](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2824%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-back.webp` | [Back](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%282%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-br.webp` | [Back right](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2818%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-right.webp` | [Right side](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2875%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-fr.webp` | [Front right](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2874%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-dash.webp` | [Dashboard](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2851%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-rear.webp` | [Back seats](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2837%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-boot.webp` | [Boot](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%283%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/volvo-screen.webp` | [Screen](https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2887%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/rekord-front.webp` | [Front](https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm) | Artyom Svetlov | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `photos/rekord-fr.webp` | [Front right](https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm) | Artyom Svetlov | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `photos/rekord-right.webp` | [Right side](https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm) | Artyom Svetlov | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `photos/rekord-br.webp` | [Back right](https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm) | Artyom Svetlov | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `photos/rekord-back.webp` | [Back](https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm) | Artyom Svetlov | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `photos/fortuner-front.webp` | [Front](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%282%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-fl.webp` | [Front left](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%288%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-left.webp` | [Left side](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2815%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-bl.webp` | [Back left](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2831%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-back.webp` | [Back, boot open](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2839%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-br.webp` | [Back right](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2846%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-right.webp` | [Right side](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2847%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-fr.webp` | [Front right](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2893%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-dash.webp` | [Dashboard](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2829%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-seats.webp` | [Front seats](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2820%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-middle.webp` | [Middle seats](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2824%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-third.webp` | [Back row](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2823%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-boot.webp` | [Boot](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2838%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/fortuner-steering.webp` | [Steering wheel](https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%2883%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-front.webp` | [Front](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%282%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-fl.webp` | [Front left](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%289%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-left.webp` | [Left side](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2816%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-bl.webp` | [Back left](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2834%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-back.webp` | [Back](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2842%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-br.webp` | [Back right](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2851%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-right.webp` | [Right side](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2854%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-fr.webp` | [Front right](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%28105%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-dash.webp` | [Dashboard](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2827%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-seats.webp` | [Front seats](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2864%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-rear.webp` | [Back seats](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2823%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-bed.webp` | [Load bed](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2843%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hilux-steering.webp` | [Steering wheel](https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%2882%29.jpg) | Bindydad123 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/hiace-front.webp` | [Front](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499457219%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-fl.webp` | [Front left](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499306268%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-left.webp` | [Left side](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499457904%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-bl.webp` | [Back left](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499150341%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-back.webp` | [Back](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853498267892%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-br.webp` | [Back right](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499149291%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-right.webp` | [Right side](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499149476%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-fr.webp` | [Front right](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499457129%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-dash.webp` | [Dashboard](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499306523%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-driver.webp` | [Driver’s seat](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499149996%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-passenger.webp` | [Passenger seat](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499306683%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-middle.webp` | [Middle seats](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853498268867%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-rear.webp` | [Back seats](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499573555%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-cabin.webp` | [Cabin from the back](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499306693%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-boot.webp` | [Boot](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499457629%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/hiace-gauges.webp` | [Instruments](https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499573240%29.jpg) | Guyon | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
+| `photos/elf-fl.webp` | [Front left](https://commons.wikimedia.org/wiki/File:Nippon_Rent-A-Car_Isuzu_Elf_NJR85A.jpg) | Ypy31 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/elf-br.webp` | [Back right](https://commons.wikimedia.org/wiki/File:Nippon_Rent-A-Car_Isuzu_Elf_NJR85A_rear.jpg) | Ypy31 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/elf-cab.webp` | [Cab](https://commons.wikimedia.org/wiki/File:Nippon_Rent-A-Car_Isuzu_Elf_NJR85A_interior.jpg) | Ypy31 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/triumph-fr.webp` | [Front right](https://commons.wikimedia.org/wiki/File:Moscow,_Triumph_Street_Triple_675_lime-green,_Sept_2026_06.jpg) | Retired electrician | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/triumph-right.webp` | [Right side](https://commons.wikimedia.org/wiki/File:Moscow,_Triumph_Street_Triple_675_lime-green,_Sept_2026_02.jpg) | Retired electrician | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/triumph-bars.webp` | [Handlebars](https://commons.wikimedia.org/wiki/File:Moscow,_Triumph_Street_Triple_675_lime-green,_Sept_2026_04.jpg) | Retired electrician | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/promax-fr.webp` | [Front right](https://commons.wikimedia.org/wiki/File:Moscow,_Promax_ADV_Extra_200ccm_22HP_scooter,_Oct_2026_02.jpg) | Retired electrician | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/promax-right.webp` | [Right side](https://commons.wikimedia.org/wiki/File:Moscow,_Promax_ADV_Extra_200ccm_22HP_scooter,_Oct_2026_06.jpg) | Retired electrician | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/promax-bars.webp` | [Handlebars](https://commons.wikimedia.org/wiki/File:Moscow,_Promax_ADV_Extra_200ccm_22HP_scooter,_Oct_2026_02.jpg) | Retired electrician | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+| `photos/promax-seat.webp` | [Seat and top box](https://commons.wikimedia.org/wiki/File:Moscow,_Promax_ADV_Extra_200ccm_22HP_scooter,_Oct_2026_06.jpg) | Retired electrician | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
+
+## Scan
+
+`scans/rekord.spz` and the close-ups `scans/rekord-1.webp` to `rekord-4.webp` are made from the film [Opel Rekord, Novaya Basmannaya street 21 s1, Moscow](https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm) by Artyom Svetlov, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the film was turned into a 3D scan with `scan/make.py`, the street was cut away, the number plates were replaced by blank ones, and the close-ups were cropped.
+
+## Car park behind the scan
+
+`place/` is made from [Rooftop Day](https://polyhaven.com/a/rooftop_day) by Greg Zaal, Poly Haven, CC0. A few objects were painted out so that the viewer can move through the photograph. `place/ground.webp` is the grain of [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), Poly Haven, CC0.
 
 ## Typeface
 

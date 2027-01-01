@@ -119,6 +119,12 @@ class Desk(unittest.TestCase):
         self.finish(self.send(self.order(20, vehicle='T001'))); s = self.scan('T001'); self.assertEqual(self.ask('GET', '/' + s['file'])[1], b'scan'); self.assertEqual(len(s['turn']), 20)
         type(self).tools = False; self.assertFalse(self.finish(self.send(self.order(20, vehicle='T001')))['model']); s = self.scan('T001'); self.assertNotIn('file', s); self.assertEqual(len(s['turn']), 20)
 
+    def test_single_photographs_are_enough_and_leave_a_film_in_place(self):
+        size = len(self.raw); few = lambda *l: self.order(vehicle='T004', files=[{'kind': 'close', 'size': size, 'label': t} for t in l]); j = self.finish(self.send(few('Front', 'Dashboard'))); self.assertEqual((j['state'], j['film'], j['model']), ('done', True, False)); s = self.scan('T004'); self.assertEqual(([x['t'] for x in s['shots']], s['turn']), (['Front', 'Dashboard'], []))
+        self.finish(self.send(self.order(20, vehicle='T004'))); film = self.scan('T004'); self.assertEqual([x['t'] for x in film['shots']], ['b Seat /b']); self.finish(self.send(few('Boot'))); s = self.scan('T004'); self.assertEqual((s['turn'], s['file'], [x['t'] for x in s['shots']]), (film['turn'], film['file'], ['Boot']))
+        for f in (s['file'], s['turn'][3], s['shots'][0]['file']): self.assertEqual(self.ask('GET', '/' + f)[0], 200)
+        self.assertEqual(self.ask('GET', '/' + film['shots'][0]['file'])[0], 404); self.ask('DELETE', '/api/scans/T004'); self.assertEqual(list((serve.DATA / 'scans').glob('T004*')), [])
+
     def test_a_film_that_gives_no_model_still_shows(self):
         type(self).trouble = make.ScanError('Walk more slowly.'); j = self.finish(self.send(self.order(20, vehicle='T002'))); self.assertEqual((j['state'], j['film'], j['step']), ('failed', True, 'Walk more slowly.')); self.assertEqual(len(self.scan('T002')['turn']), 20)
 
@@ -168,7 +174,7 @@ class Desk(unittest.TestCase):
 
     def test_bad_orders_are_refused(self):
         one, pic, close = ({'kind': k, 'size': 10} for k in ('video', 'outside', 'close'))
-        for bad in ([], {}, self.order(vehicle='../x'), self.order(length=0), self.order(length=True), self.order(length='4'), self.order(height=90), self.order(files=[]), self.order(7), self.order(files=[one, one]), self.order(files=[one, pic]), self.order(files=[{'kind': 'exe', 'size': 5}]), self.order(files=[{'kind': 'video', 'size': 10 ** 12}]), self.order(files=[close]), self.order(files=[one] + [close] * 13), self.order(files=[one] + [{'kind': 'turn', 'size': 5}] * 73), self.order(files=[{'kind': 'turn', 'size': 5}] * 9), self.order(files=[{'kind': 'outside', 'size': -1}] * 8)): self.assertEqual(self.ask('POST', '/api/jobs', bad)[0], 400, bad)
+        for bad in ([], {}, self.order(vehicle='../x'), self.order(length=0), self.order(length=True), self.order(length='4'), self.order(height=90), self.order(files=[]), self.order(7), self.order(files=[one, one]), self.order(files=[one, pic]), self.order(files=[{'kind': 'exe', 'size': 5}]), self.order(files=[{'kind': 'video', 'size': 10 ** 12}]), self.order(files=[close] * 21), self.order(files=[one] + [close] * 21), self.order(files=[pic, close]), self.order(files=[one] + [{'kind': 'turn', 'size': 5}] * 73), self.order(files=[{'kind': 'turn', 'size': 5}] * 9), self.order(files=[{'kind': 'outside', 'size': -1}] * 8)): self.assertEqual(self.ask('POST', '/api/jobs', bad)[0], 400, bad)
         self.assertEqual(self.ask('POST', '/api/jobs', b'{oops')[0], 400); self.assertEqual(self.ask('POST', '/api/jobs', b'x' * 100_001)[0], 413); self.assertEqual(self.ask('POST', '/api/jobs', b'NaN')[0], 400)
 
     def test_a_file_must_be_the_size_that_was_announced(self):

@@ -1,21 +1,19 @@
-// The rental agreement as one A4 page: who, what, when, the price, the condition of the vehicle seen from every side, and room to write and sign.
+// The rental agreement as one A4 page: who, what, when, the price, the condition of the vehicle on its photographs, and room to write and sign.
 import { money, tierOf, pointsFor } from './pricing.js';
 import { between, parse, day } from './dates.js';
+import { markKey } from './store.js';
 
 const KIND = { Car: 'Car', Truck: 'Truck or 4x4', Motorcycle: 'Motorcycle' };
 const full = (d) => parse(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '');
 
-export function agreement({ h, store, b, where, views, film }) {
-  const v = store.vehicle(b.vehicle), who = store.customer(b.customer), n = between(b.from, b.to), back = b.status === 'returned', out = b.marksOut || store.marks(b.vehicle), fresh = b.status === 'booked' ? [] : store.fresh(b), known = back ? b.marksIn || [] : store.marks(b.vehicle), list = [...known, ...out.filter((m) => !known.some((x) => x.p.join() === m.p.join()))], isNew = (m) => fresh.some((x) => x.p.join() === m.p.join());
+export function agreement({ h, store, b, where, list, shots }) {
+  const v = store.vehicle(b.vehicle), who = store.customer(b.customer), n = between(b.from, b.to), back = b.status === 'returned', fresh = b.status === 'booked' ? [] : store.fresh(b), isNew = (m) => fresh.some((x) => markKey(x) === markKey(m));
   const row = (k, x) => h('div', {}, h('dt', {}, k), h('dd', { class: x ? '' : 'fill' }, x || '')), electric = v.fuel === 'Electric';
   const level = () => (electric ? h('span', { class: 'unit' }, '%') : h('span', { class: 'level' }, ['Empty', '\u00bc', '\u00bd', '\u00be', 'Full'].map((t) => h('span', {}, h('i'), t))));
   const lines = b.lines.length ? b.lines : [{ label: 'Rental', amount: b.total }], sign = (t) => h('div', {}, h('h3', {}, t), h('p', {}, 'Renter'), h('p', {}, 'For ApexDrive'), h('p', {}, 'Date and time'));
   const pictures = h('div', { class: 'views' }), number = (i, m) => h('b', { class: isNew(m) ? 'no new' : 'no' }, String(i + 1));
-  // Both rows share one scale, so the sides of the vehicle can be compared.
-  if (views?.length) {
-    const of = (k) => views.find((x) => x.name === k), rows = [[['left'], ['right']], of('top') ? [['top'], ['front', 'back']] : [['front'], ['back']]].map((r) => r.map((c) => c.map(of))), half = 88.5, mm = Math.min(47 / rows.reduce((t, r) => t + Math.max(...r.flat().map((x) => x.h)), 0), ...rows.flat().map((c) => (half - 6 * (c.length - 1)) / c.reduce((t, x) => t + x.w, 0)));
-    pictures.append(...rows.map((r) => h('div', { class: 'views-row' }, r.map((c) => h('div', {}, c.map((x) => h('figure', { style: `--w:${(x.w * mm / half * 100).toFixed(2)}%;aspect-ratio:${(x.w / x.h).toFixed(4)}` }, x.canvas || h('span', { class: 'unseen' }, 'Not filmed'), x.marks.map((q) => h('span', { class: isNew(list[q.i]) ? 'no at new' : 'no at', style: `left:${(q.x * 100).toFixed(2)}%;top:${(q.y * 100).toFixed(2)}%` }, String(q.i + 1))), h('figcaption', {}, x.label))))))));
-  } else if (film) pictures.append(h('div', { class: 'views-row even' }, film.src.map((src) => h('figure', {}, h('img', { src, alt: '' }))))), pictures.append(h('p', { class: 'small' }, film.note));
+  // Every row has one height, whatever the shapes of its pictures.
+  for (let i = 0; i < shots.length; i += 4) pictures.append(h('div', { class: 'views-row' }, shots.slice(i, i + 4).map((p) => h('figure', { style: `--a:${p.a.toFixed(4)}` }, h('div', { class: 'pic' }, h('img', { src: p.src, alt: '' }), p.marks.map((m) => h('span', { class: isNew(list[m.i]) ? 'no at new' : 'no at', style: `left:${(m.x * 100).toFixed(2)}%;top:${(m.y * 100).toFixed(2)}%` }, String(m.i + 1)))), h('figcaption', {}, p.label)))));
   return [
     h('header', {}, h('div', {}, h('h2', { id: 'pp-title' }, 'Rental agreement'), h('p', {}, `Rental ${b.id}`)), h('p', { class: 'mark-name' }, 'ApexDrive')),
     h('div', { class: 'pp-two' }, h('section', {}, h('h3', {}, 'Renter'), h('dl', {}, row('Name', who.name), row('Member', `${tierOf(who.points)}`), row('Address'), row('Phone'), row('Driving licence'))),

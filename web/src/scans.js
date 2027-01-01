@@ -1,4 +1,4 @@
-// What was filmed of each vehicle: a walk-round made of pictures, a 3D scan, or both. They come with the site, from the shop's own computer, or from this browser.
+// What the owner took of each vehicle: photographs, a film to walk round it, a 3D scan, or all of them. They come with the site, from the shop's own computer, or from this browser.
 import { isDate } from './dates.js';
 import { byId } from './fleet.js';
 
@@ -9,12 +9,12 @@ const path = (x) => (typeof x === 'string' && /^(assets\/scans|api\/scan)\/[\w.-
 // What arrives from outside is copied field by field, so nothing unexpected gets through.
 function clean(x) {
   if (!x || !byId(x.vehicle) || !isDate(x.date)) return null;
-  const turn = (Array.isArray(x.turn) ? x.turn : []).map(path).filter(Boolean).slice(0, 100); if (!path(x.file) && !turn.length) return null;
-  const shots = (Array.isArray(x.shots) ? x.shots : []).filter((s) => s && path(s.file) && num(s.w, 1, 9e3) && num(s.h, 1, 9e3)).slice(0, 12).map((s) => ({ src: s.file, w: s.w, h: s.h, t: words(s.t, 60) }));
-  const c = x.credit && link(x.credit.page) ? { by: words(x.credit.by, 60), lic: words(x.credit.lic, 30), url: link(x.credit.url), page: x.credit.page } : null, mine = shots.map((s) => ({ ...s, date: x.date, ...(c || {}) }));
+  const turn = (Array.isArray(x.turn) ? x.turn : []).map(path).filter(Boolean).slice(0, 100);
+  const shots = (Array.isArray(x.shots) ? x.shots : []).filter((s) => s && path(s.file) && num(s.w, 1, 9e3) && num(s.h, 1, 9e3)).slice(0, 20).map((s) => ({ id: s.file.split('/').pop().replace(/\.\w+$/, ''), src: s.file, w: s.w, h: s.h, t: words(s.t, 60) || 'Close-up' })); if (!path(x.file) && !turn.length && !shots.length) return null;
+  const c = x.credit && link(x.credit.page) ? { by: words(x.credit.by, 60), lic: words(x.credit.lic, 30), url: link(x.credit.url), page: x.credit.page } : null, mine = shots.map((s) => ({ ...s, date: isDate(x.taken) ? x.taken : x.date, ...(c || {}) }));
   return {
-    scan: path(x.file) && { vehicle: x.vehicle, url: x.file, far: path(x.far), date: x.date, length: num(x.length, 1, 15) ? x.length : null, wide: num(x.wide, 0.3, 4) ? x.wide : null, seen: Array.isArray(x.seen) && x.seen.length === 2 && x.seen.every((d) => num(d, -540, 540)) && x.seen[1] > x.seen[0] && x.seen[1] - x.seen[0] < 360 ? x.seen : null, credit: c, shots: mine },
-    film: turn.length > 0 && { vehicle: x.vehicle, date: x.date, closed: x.closed === true, frames: turn, shots: mine },
+    scan: path(x.file) && { vehicle: x.vehicle, url: x.file, date: x.date, length: num(x.length, 1, 15) ? x.length : null, wide: num(x.wide, 0.3, 4) ? x.wide : null, seen: Array.isArray(x.seen) && x.seen.length === 2 && x.seen.every((d) => num(d, -540, 540)) && x.seen[1] > x.seen[0] && x.seen[1] - x.seen[0] < 360 ? x.seen : null, credit: c, shots: mine },
+    film: (turn.length > 0 || !path(x.file)) && { vehicle: x.vehicle, date: x.date, closed: x.closed === true, frames: turn, shots: mine },
   };
 }
 const read = (url) => fetch(url).then((r) => (r.ok ? r.json() : [])).then((a) => (Array.isArray(a) ? a.map(clean).filter(Boolean) : [])).catch(() => []);
@@ -23,18 +23,19 @@ const db = () => new Promise((ok, no) => { const r = indexedDB.open('apexdrive',
 const ask = async (name, mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction(name, mode), q = f(t.objectStore(name)); t.oncomplete = () => { d.close(); ok(q.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }); };
 
 export const scanOf = (id) => list.get(id) || null;
-export const filmOf = (id) => films.get(id) || null;
-// The newest picture of the vehicle itself, for lists.
-export const faceOf = (id) => films.get(id)?.frames[0] || null;
+export const filmOf = (id) => (films.get(id)?.frames.length ? films.get(id) : null);
+// Photographs the owner took, each with what it shows.
+export const shotsOf = (id) => films.get(id)?.shots || [];
 export async function loadScans() {
   const [a, b, c, d] = await Promise.all([read('assets/scans/scans.json'), helper ? read('api/scans') : [], ask('scans', 'readonly', (s) => s.getAll()).catch(() => []), helper ? [] : ask('films', 'readonly', (s) => s.getAll()).catch(() => [])]);
   list.clear(); films.clear(); for (const u of blobs.splice(0)) URL.revokeObjectURL(u); const url = (x) => { const u = URL.createObjectURL(x); blobs.push(u); return u; };
   for (const x of [...a, ...b]) { if (x.scan) list.set(x.scan.vehicle, x.scan); if (x.film) films.set(x.film.vehicle, x.film); }
   for (const x of c || []) if (byId(x.vehicle) && x.data instanceof ArrayBuffer && isDate(x.date)) list.set(x.vehicle, { vehicle: x.vehicle, data: x.data, fit: x.fit, date: x.date, length: byId(x.vehicle).length, wide: byId(x.vehicle).wide, shots: [], own: true });
-  for (const x of d || []) if (byId(x.vehicle) && isDate(x.date) && Array.isArray(x.frames) && x.frames.length && x.frames.every((f) => f instanceof Blob)) films.set(x.vehicle, { vehicle: x.vehicle, date: x.date, closed: x.closed === true, frames: x.frames.map(url), shots: (x.shots || []).filter((s) => s.blob instanceof Blob).map((s) => ({ src: url(s.blob), w: s.w, h: s.h, t: words(s.label, 60) || 'Close-up', date: x.date })), own: true });
+  for (const x of d || []) if (byId(x.vehicle) && isDate(x.date) && Array.isArray(x.frames) && x.frames.every((f) => f instanceof Blob) && (x.frames.length || x.shots?.length)) films.set(x.vehicle, { vehicle: x.vehicle, date: x.date, closed: x.closed === true, frames: x.frames.map(url), shots: (x.shots || []).filter((s) => s.blob instanceof Blob).map((s, i) => ({ id: `own-${isDate(x.taken) ? x.taken : x.date}-${i + 1}`, src: url(s.blob), w: s.w, h: s.h, t: words(s.label, 60) || 'Close-up', date: isDate(x.taken) ? x.taken : x.date })), own: true });
 }
 export const keep = (x) => ask('scans', 'readwrite', (s) => s.put(x));
-export const keepFilm = (x) => ask('films', 'readwrite', (s) => s.put(x));
+// Photographs alone leave a film that is there already in its place.
+export async function keepFilm(x, photosOnly) { const old = photosOnly && await ask('films', 'readonly', (s) => s.get(x.vehicle)); return ask('films', 'readwrite', (s) => s.put(old?.frames?.length ? { ...old, shots: x.shots, taken: x.date } : x)); }
 export async function forget(id) { await ask('scans', 'readwrite', (s) => s.delete(id)); await ask('films', 'readwrite', (s) => s.delete(id)); if (helper) await call(`api/scans/${id}`, { method: 'DELETE' }); }
 
 // Scans from phone apps lie at any angle and size. This stands one on the ground at the vehicle's true length.

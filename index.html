@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZUCiJf9hs6lAgSVSDOsL+KNmuA+w/1QW7rX8WfTsj5Y='; style-src 'self' 'sha256-wFRceYJ+ns3ZGDDQkZCJ8wcvGzp2g5fGbyQvGJyEhDU=' 'sha256-93IkQUZb9QcPX+rnARvdwZ0g8hOGWoHWtVegbJsd7m4='; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<title>ApexDrive | Rent a car, truck or motorcycle after walking round it</title>
-<meta name="description" content="ApexDrive is a vehicle rental demo. Walk round nine vehicles in a real rooftop car park, see the price for your dates, note scratches before you take the keys, and run the fleet from the admin.">
+<title>ApexDrive | Rent a car, truck or motorcycle you have seen inside and out</title>
+<meta name="description" content="ApexDrive is a vehicle rental demo. See photographs of every vehicle from outside and inside, check the price for your dates, note scratches before you take the keys, and run the fleet from the admin.">
 <link rel="canonical" href="https://mazonia.github.io/vehicle-rental-system/">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#ffffff">
@@ -14,15 +14,15 @@
 <meta property="og:site_name" content="ApexDrive">
 <meta property="og:locale" content="en_GB">
 <meta property="og:url" content="https://mazonia.github.io/vehicle-rental-system/">
-<meta property="og:title" content="ApexDrive | Walk round it before you rent it">
-<meta property="og:description" content="A vehicle rental demo: nine vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and an admin for the fleet.">
+<meta property="og:title" content="ApexDrive | See it inside and out before you rent it">
+<meta property="og:description" content="A vehicle rental demo: nine real vehicles photographed inside and out, prices for your dates, a condition sheet you mark on the photographs, and an admin for the fleet.">
 <meta property="og:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A silver saloon parked between painted lines on a rooftop car park">
+<meta property="og:image:alt" content="A white Honda Civic parked outdoors">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="ApexDrive | Walk round it before you rent it">
-<meta name="twitter:description" content="A vehicle rental demo: nine vehicles to walk round, prices for your dates, a condition sheet you mark on the bodywork, and an admin for the fleet.">
+<meta name="twitter:title" content="ApexDrive | See it inside and out before you rent it">
+<meta name="twitter:description" content="A vehicle rental demo: nine real vehicles photographed inside and out, prices for your dates, a condition sheet you mark on the photographs, and an admin for the fleet.">
 <meta name="twitter:image" content="https://mazonia.github.io/vehicle-rental-system/og.jpg">
 <link rel="sitemap" type="application/xml" href="https://mazonia.github.io/vehicle-rental-system/sitemap.xml">
 <script type="application/ld+json">
@@ -35,15 +35,15 @@
   "applicationCategory": "BusinessApplication",
   "applicationSubCategory": "Vehicle rental and fleet management",
   "operatingSystem": "Any, in a web browser",
-  "description": "A vehicle rental demo: walk round cars, trucks and motorcycles in a rooftop car park, see the price for your dates, mark the condition of the bodywork, and manage bookings and vehicles from an admin.",
+  "description": "A vehicle rental demo: photographs of cars, trucks and motorcycles from outside and inside, the price for your dates, a condition sheet marked on the photographs, and an admin for bookings and vehicles.",
   "featureList": [
-    "Nine vehicles to walk round, one of them scanned from a real car",
+    "Nine real vehicles photographed from every side and inside",
     "Price by date with long-rental, truck and member rules",
-    "Condition sheet marked on the vehicle at pick-up and return",
-    "Two vehicles side by side, and the view from the driver's seat",
+    "Condition sheet marked on the photographs at pick-up and return",
+    "The same view of two vehicles side by side",
     "Rental agreement ready to print",
     "Admin with a three-week calendar, day rates, customers and a 90-day report",
-    "Add a vehicle and film it, photograph it or upload its pictures in the page"
+    "Add a vehicle and photograph it, film it or upload its pictures in the page"
   ],
   "creator": { "@type": "Person", "name": "Mazonia", "url": "https://github.com/Mazonia" }
 }
@@ -57,7 +57,7 @@
 <script>(function(w,d){var b=d.getElementById('boot');if(!b)return;if(w.__booted){b.remove();return}w.__booted=1;var c=b.dataset,t0=performance.now(),p=0,ended=0,ev=0,loaded=d.readyState==='complete',first=true,k='boot:'+c.k;try{first=!sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}var min=first?+c.min||1500:0,cap=+c.cap||12000,nums=b.querySelectorAll('[data-num]'),says=b.querySelectorAll('[data-say]');w.addEventListener('load',function(){loaded=true});if(c.event)w.addEventListener(c.event,function(){ev=1});d.addEventListener('livewire:navigating',function(){b.remove()});function app(){if(c.event)return ev;if(!c.root)return 1;var r=d.querySelector(c.root);return r&&r.childElementCount?1:0}function pics(){var n=0,ok=0,h=w.innerHeight;[].forEach.call(d.images,function(i){if(b.contains(i)||!i.getAttribute('src'))return;var r=i.getBoundingClientRect();if(r.width&&r.top<h&&r.bottom>0){n++;if(i.complete)ok++}});return n?ok/n:1}function draw(){b.style.setProperty('--p',p.toFixed(4));nums.forEach(function(e){var a=e.dataset.num.split(',');e.textContent=(+a[0]+(a[1]-a[0])*p).toFixed(a[2])+(a[3]||'')});says.forEach(function(e){var a=e.dataset.say.split('|'),s=a[p>.96?a.length-1:Math.floor(p*(a.length-1))];if(e.textContent!==s)e.textContent=s})}function end(){if(ended)return;ended=1;p=1;draw();if(!first)b.classList.add('fast');b.classList.add('done');d.dispatchEvent(new Event('boot:done'));setTimeout(function(){b.remove()},first?+c.exit||900:240)}function tick(){var t=performance.now()-t0,dom=d.readyState!=='loading',a=dom&&app(),f=loaded&&(!d.fonts||d.fonts.status==='loaded'),i=a&&loaded?pics():0,all=a&&f&&i===1;if(t>cap||(all&&!first))return end();var g=.12*dom+.33*(a?1:0)+.25*loaded+.15*(f?1:0)+.15*i;g=Math.max(g,.62*(1-Math.exp(-t/2600)));if(!all)g=Math.min(g,.94);g=Math.min(g,t/min);p+=Math.max(0,g-p)*.14;if(all&&t>=min&&p>.985)return end();draw();requestAnimationFrame(tick)}draw();tick()})(window,document);</script>
 <!-- /boot -->
 <link rel="preload" href="assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/app.css?0ba3e37cea">
+<link rel="stylesheet" href="assets/app.css?1304ee0781">
 <a class="skip" href="#main">Skip to booking</a>
 <header class="top">
   <a class="brand" href="#"><svg viewBox="0 0 26 26" width="26" height="26" aria-hidden="true"><path d="M3 24V3M23 24V3M3 3h20" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M9.5 24V13.5c0-3 1.4-4.6 3.5-4.6s3.5 1.600 3.5 4.600V24z" fill="#ffc61a"/></svg>ApexDrive</a>
@@ -69,26 +69,26 @@
 <section data-view="book" class="book">
   <div class="left">
     <div id="book-stage" class="hold">
-      <div id="stage">
-        <img id="stage-poster" src="assets/shots/volvo.webp" alt="Volvo S90 parked in a bay on a rooftop car park" width="1400" height="900">
-        <canvas tabindex="0" role="application" aria-label="Walk round the vehicle. Use the left and right arrow keys to walk, up and down to stand taller or crouch."></canvas>
+      <div id="stage" data-way="photos">
+        <div id="view" tabindex="0" role="group" aria-label="Photographs of the vehicle. Use the left and right arrow keys to change the picture."><figure class="shot" data-a="1.3333"><div class="frame"><img src="assets/photos/volvo-fl-m.webp" alt="Volvo S90: front left" width="1200" height="900"></div></figure></div>
+        <canvas id="bay" tabindex="0" role="application" aria-label="Walk round the 3D scan. Use the left and right arrow keys to walk, up and down to stand taller or crouch."></canvas>
         <canvas id="turn" tabindex="0" role="img" aria-label="Film of the vehicle. Use the left and right arrow keys to go round it."></canvas>
         <p id="bare" hidden>No pictures of this vehicle yet</p>
-        <div id="pins" aria-hidden="true"></div>
-        <p id="hint">Drag to walk round</p>
-        <p id="tag" aria-hidden="true" hidden></p>
-        <div class="looks"><button type="button" id="real" hidden>See the film</button><button type="button" id="sit" aria-pressed="false">Sit inside</button><button type="button" id="see" aria-haspopup="dialog">Photographs</button></div>
+        <p class="caption"><b id="shot-name">Front left</b><span id="by"></span></p>
+        <button type="button" id="prev" class="step" aria-label="Previous picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="next" class="step" aria-label="Next picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <div class="tops"><p id="hint" hidden></p><div id="ways" class="seg" role="group" aria-label="Look at" hidden></div></div>
+        <button type="button" id="see" aria-haspopup="dialog">Enlarge</button>
         <div class="sides" role="group" aria-label="Where to stand"><button type="button" data-side="front">Front</button><button type="button" data-side="left">Left side</button><button type="button" data-side="back">Back</button><button type="button" data-side="right">Right side</button><button type="button" id="walk" aria-pressed="false">Walk round</button><span class="zoom"><button type="button" id="zout" aria-label="Step back">−</button><button type="button" id="zin" aria-label="Step closer">+</button></span></div>
-        <div id="veil" aria-hidden="true"></div>
+        <nav id="rail" aria-label="Pictures"></nav>
       </div>
     </div>
-    <div class="strip"><div class="strip-top"><div id="types" class="seg" role="group" aria-label="Show"></div><label class="with">Compare with <select id="with"></select></label></div><ul id="fleet"><li><span class="veh"><img src="assets/shots/civic-s.webp" alt="" width="240" height="150"><b>Honda Civic</b><span>$45 a day</span></span></li><li><span class="veh"><img src="assets/shots/volvo-s.webp" alt="" width="240" height="150"><b>Volvo S90</b><span>$125 a day</span></span></li><li><span class="veh"><img src="assets/shots/rekord-s.webp" alt="" width="240" height="150"><b>Opel Rekord</b><span>$60 a day</span></span></li><li><span class="veh"><img src="assets/shots/defender-s.webp" alt="" width="240" height="150"><b>Defender 110</b><span>$95 a day</span></span></li><li><span class="veh"><img src="assets/shots/nissan-s.webp" alt="" width="240" height="150"><b>Nissan pickup</b><span>$70 a day</span></span></li><li><span class="veh"><img src="assets/shots/van-s.webp" alt="" width="240" height="150"><b>Panel van</b><span>$75 a day</span></span></li><li><span class="veh"><img src="assets/shots/lct-s.webp" alt="" width="240" height="150"><b>Box truck</b><span>$110 a day</span></span></li><li><span class="veh"><img src="assets/shots/bike-s.webp" alt="" width="240" height="150"><b>Street bike</b><span>$50 a day</span></span></li><li><span class="veh"><img src="assets/shots/vespa-s.webp" alt="" width="240" height="150"><b>Vespa 150</b><span>$25 a day</span></span></li></ul><div id="versus" hidden></div></div>
+    <div class="strip"><div class="strip-top"><div id="types" class="seg" role="group" aria-label="Show"></div><label class="with">Compare with <select id="with"></select></label></div><ul id="fleet"><li><span class="veh"><img src="assets/photos/civic-fl-s.webp" alt="" width="240" height="150"><b>Honda Civic</b><span>$45 a day</span></span></li><li><span class="veh"><img src="assets/photos/volvo-fl-s.webp" alt="" width="240" height="150"><b>Volvo S90</b><span>$125 a day</span></span></li><li><span class="veh"><img src="assets/photos/rekord-fr-s.webp" alt="" width="240" height="150"><b>Opel Rekord</b><span>$60 a day</span></span></li><li><span class="veh"><img src="assets/photos/fortuner-fl-s.webp" alt="" width="240" height="150"><b>Toyota Fortuner</b><span>$95 a day</span></span></li><li><span class="veh"><img src="assets/photos/hilux-fl-s.webp" alt="" width="240" height="150"><b>Toyota Hilux</b><span>$70 a day</span></span></li><li><span class="veh"><img src="assets/photos/hiace-fl-s.webp" alt="" width="240" height="150"><b>Toyota Hiace</b><span>$75 a day</span></span></li><li><span class="veh"><img src="assets/photos/elf-fl-s.webp" alt="" width="240" height="150"><b>Isuzu Elf</b><span>$110 a day</span></span></li><li><span class="veh"><img src="assets/photos/triumph-right-s.webp" alt="" width="240" height="150"><b>Triumph Street Triple</b><span>$50 a day</span></span></li><li><span class="veh"><img src="assets/photos/promax-right-s.webp" alt="" width="240" height="150"><b>Promax ADV scooter</b><span>$25 a day</span></span></li></ul><div id="versus" hidden></div></div>
   </div>
   <form id="book-form" class="panel" novalidate>
-    <h1>Walk round it before you rent it</h1>
-    <div class="what"><h2 id="v-name">Volvo S90</h2><p id="v-spec">2021, 5 seats, automatic, plug-in hybrid</p></div>
+    <h1>See it inside and out before you rent it</h1>
+    <div class="what"><h2 id="v-name">Volvo S90</h2><p id="v-spec">2019, 5 seats, automatic, plug-in hybrid</p></div>
     <dl id="facts"></dl>
-    <noscript><p class="nojs">Booking and walking round need scripts switched on. The fleet and its day rates are listed here all the same.</p></noscript>
+    <noscript><p class="nojs">Booking and the photographs need scripts switched on. The fleet and its day rates are listed here all the same.</p></noscript>
     <div class="pair"><label>Pick up<input type="date" id="from" required></label><label>Bring back<input type="date" id="to" required></label></div>
     <label>Renting as<select id="who"></select></label>
     <fieldset id="extras"><legend class="sr">Extras</legend></fieldset>
@@ -125,7 +125,7 @@
       <div class="card"><ul id="a-list"></ul></div>
     </div>
     <div data-part="add" hidden>
-      <div class="work-head"><div><a class="back" href="#admin/vehicles">Vehicles</a><h2>Add a vehicle</h2><p>Next you film it or take its pictures.</p></div></div>
+      <div class="work-head"><div><a class="back" href="#admin/vehicles">Vehicles</a><h2>Add a vehicle</h2><p>Next you take its pictures.</p></div></div>
       <form id="a-form" class="card" novalidate>
         <label class="wide">Name<input name="name" maxlength="40" autocomplete="off" placeholder="Toyota Corolla"></label>
         <label>Kind<select name="type"></select></label><label>Year<input name="year" type="number" inputmode="numeric" min="1900" max="2100" placeholder="2019"></label>
@@ -141,9 +141,9 @@
       <p id="f-job" class="card" role="status" hidden></p>
       <div id="cap"></div>
       <div id="f-more">
-        <div id="f-phone" class="card" hidden><h3>Use your phone</h3><p class="quiet">Film with the phone and the result comes to this computer.</p><button type="button" class="btn" id="p-go">Show the code</button><div id="p-code"></div></div>
-        <p id="f-public" class="quiet">On this public page your film stays in this browser and nobody else sees it. Run <a href="https://github.com/Mazonia/vehicle-rental-system/tree/main/scan#readme">ApexDrive on your own computer</a> to share films with everyone who opens it there, and to have 3D models made from them.</p>
-        <details><summary>Open a 3D model made elsewhere</summary><p class="quiet">Scanning apps for phones can save one as .ply, .spz or .splat. It stays in this browser.</p><div class="acts"><label class="btn file">Choose the file<input type="file" id="o-file" accept=".ply,.spz,.splat"></label><span id="o-place" class="acts" hidden><button type="button" class="btn" id="o-tip">Stand it up</button><label class="turn-l">Turn it<input type="range" id="o-turn" min="0" max="355" step="5" value="0"></label><button type="button" class="btn go" id="o-go">Show it in the bay</button></span></div><p id="o-say" class="quiet" role="status"></p></details>
+        <div id="f-phone" class="card" hidden><h3>Use your phone</h3><p class="quiet">Take the pictures with the phone and they come to this computer.</p><button type="button" class="btn" id="p-go">Show the code</button><div id="p-code"></div></div>
+        <p id="f-public" class="quiet">On this public page your pictures stay in this browser and nobody else sees them. Run <a href="https://github.com/Mazonia/vehicle-rental-system/tree/main/scan#readme">ApexDrive on your own computer</a> to share them with everyone who opens it there, and to have 3D scans made from films.</p>
+        <details><summary>Open a 3D scan made elsewhere</summary><p class="quiet">Scanning apps for phones can save one as .ply, .spz or .splat. It stays in this browser.</p><div class="acts"><label class="btn file">Choose the file<input type="file" id="o-file" accept=".ply,.spz,.splat"></label><span id="o-place" class="acts" hidden><button type="button" class="btn" id="o-tip">Stand it up</button><label class="turn-l">Turn it<input type="range" id="o-turn" min="0" max="355" step="5" value="0"></label><button type="button" class="btn go" id="o-go">Show it in the bay</button></span></div><p id="o-say" class="quiet" role="status"></p></details>
       </div>
     </div>
     <div data-part="customers" hidden>
@@ -163,8 +163,8 @@
 <dialog id="paper" aria-labelledby="pp-title"><div id="paper-page"><div id="sheet"></div></div><div class="ph-bar"><button type="button" class="btn go" id="pp-print">Print or save as PDF</button><button type="button" class="btn" id="pp-shut">Close</button></div></dialog>
 <footer>
   <p>ApexDrive is a demonstration by <a href="https://github.com/Mazonia">Mazonia</a>. The customers and bookings are samples, and everything you change stays in this browser. <a href="https://github.com/Mazonia/vehicle-rental-system">Source code</a></p>
-  <details><summary>Picture credits</summary><p>Car park photograph: Rooftop Day by Greg Zaal, Poly Haven, CC0. Vehicle models from Sketchfab, licensed CC BY 4.0, reduced and recoloured here: <a href="https://sketchfab.com/3d-models/9462b07c10244fd4a28d86846dc9e3a9">Volvo S90 Recharge</a> by lazercar, <a href="https://sketchfab.com/3d-models/b9604dd71c6546ec842702682019492a">Honda Civic Type R 98</a> by tiedtke, <a href="https://sketchfab.com/3d-models/5773ec04488b46148816b5f7a9f3f44f">Land Rover Defender 110</a> by meeww, <a href="https://sketchfab.com/3d-models/9d39d85373e14f54a02b95f0e2852546">Nissan 4x4</a> by Gabee, <a href="https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f">Shvan '92</a> by Daniel Zhabotinsky, <a href="https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa">LCT 3000 '95</a> by Daniel Zhabotinsky, <a href="https://sketchfab.com/3d-models/0897a975845647919728095d117a6255">Three Cylinder Naked Street Bike</a> by Jamie Hamel-Smith, <a href="https://sketchfab.com/3d-models/bf3699774a564ecb9671146281859b41">Vespa</a> by Stéphane Agullo. Opel Rekord: scanned from <a href="https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm">a film by Artyom Svetlov</a>, CC BY 4.0, with the street and the number plates taken out. Photographs of real vehicles from Wikimedia Commons, each credited where it is shown. Concrete grain: Concrete Floor 02, Poly Haven, CC0. Typeface: Overpass, SIL Open Font Licence.</p></details>
+  <details><summary>Picture credits</summary><p>Photographs from Wikimedia Commons, cropped and made smaller here: <a href="https://commons.wikimedia.org/wiki/File:2020_Honda_Civic_1.5_TC_01.jpg">Honda Civic</a> by Bindydad123, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>; <a href="https://commons.wikimedia.org/wiki/File:2019_Volvo_S90_T8_Twin_Engine_Inscription_Plus_%2870%29.jpg">Volvo S90</a> by Bindydad123, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>; <a href="https://commons.wikimedia.org/wiki/File:Auto_Opel_Rekord_Moscow_Novaya_Basmannaya_street_21_s1_%D0%9E489%D0%92%D0%9D790_2025-09_1757947377.webm">Opel Rekord</a> by Artyom Svetlov, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a href="https://commons.wikimedia.org/wiki/File:2019_Toyota_Fortuner_2.7_SRZ_4x4_%282%29.jpg">Toyota Fortuner</a> by Bindydad123, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>; <a href="https://commons.wikimedia.org/wiki/File:2019_Toyota_Hilux_Double_Cab_2.4_L-Edition_4x4_%282%29.jpg">Toyota Hilux</a> by Bindydad123, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>; <a href="https://commons.wikimedia.org/wiki/File:1989_Toyota_Hiace_Super_Custom_RZH100-0000115_%2853499457219%29.jpg">Toyota Hiace</a> by Guyon, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a>; <a href="https://commons.wikimedia.org/wiki/File:Nippon_Rent-A-Car_Isuzu_Elf_NJR85A.jpg">Isuzu Elf</a> by Ypy31, <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>; <a href="https://commons.wikimedia.org/wiki/File:Moscow,_Triumph_Street_Triple_675_lime-green,_Sept_2026_06.jpg">Triumph Street Triple</a> by Retired electrician, <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>; <a href="https://commons.wikimedia.org/wiki/File:Moscow,_Promax_ADV_Extra_200ccm_22HP_scooter,_Oct_2026_02.jpg">Promax ADV scooter</a> by Retired electrician, <a href="http://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a>. Number plates in the pictures of the Opel are painted over. The 3D scan of the Opel is made from the same film. Car park behind the scan: Rooftop Day by Greg Zaal, and Concrete Floor 02, both Poly Haven, CC0. Typeface: Overpass, SIL Open Font Licence. Vehicle names and badges belong to their makers, who have no link with this site.</p></details>
 </footer>
-<script type="module" src="assets/app.js?0ba3e37cea"></script>
+<script type="module" src="assets/app.js?1304ee0781"></script>
 </body>
 </html>

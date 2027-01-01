@@ -2,7 +2,6 @@
   {
     "vehicle": "C003",
     "file": "assets/scans/rekord.spz",
-    "far": "assets/scans/rekord-far.spz",
     "date": "2025-09-15",
     "length": 4.59,
     "wide": 1.73,

@@ -1,18 +1,18 @@
-// Lengths are the true lengths the models are scaled to.
+// Each vehicle is a real one, photographed from every side and inside (see photos.js). Prices and plans are samples.
 export const FLEET = [
-  { id: 'C001', key: 'civic', type: 'Car', name: 'Honda Civic', year: 1998, rate: 45, seats: 4, gearbox: 'Manual', fuel: 'Petrol', carry: '2 small cases', length: 4.18, height: 1.36, wide: 1.72 },
-  { id: 'C002', key: 'volvo', type: 'Car', name: 'Volvo S90', year: 2021, rate: 125, seats: 5, gearbox: 'Automatic', fuel: 'Plug-in hybrid', carry: '3 large cases', length: 4.96, height: 1.45, wide: 1.88 },
+  { id: 'C001', key: 'civic', type: 'Car', name: 'Honda Civic', year: 2020, rate: 45, seats: 5, gearbox: 'Automatic', fuel: 'Petrol', carry: '2 large cases', length: 4.65, height: 1.42, wide: 1.8 },
+  { id: 'C002', key: 'volvo', type: 'Car', name: 'Volvo S90', year: 2019, rate: 125, seats: 5, gearbox: 'Automatic', fuel: 'Plug-in hybrid', carry: '2 large cases', length: 4.96, height: 1.44, wide: 1.88 },
   { id: 'C003', key: 'rekord', type: 'Car', name: 'Opel Rekord', year: 1980, rate: 60, seats: 5, gearbox: 'Manual', fuel: 'Petrol', carry: '2 large cases', length: 4.59, height: 1.42, wide: 1.73 },
-  { id: 'T001', key: 'defender', type: 'Truck', name: 'Defender 110', year: 2006, rate: 95, seats: 5, gearbox: 'Manual', fuel: 'Diesel', carry: '4 large cases and a roof rack', length: 4.6, height: 2.34, wide: 1.8 },
-  { id: 'T002', key: 'nissan', type: 'Truck', name: 'Nissan pickup', year: 1999, rate: 70, seats: 2, gearbox: 'Manual', fuel: 'Petrol', carry: 'Open bed', length: 4.99, height: 1.66, wide: 1.8 },
-  { id: 'T003', key: 'van', type: 'Truck', name: 'Panel van', year: 1992, rate: 75, seats: 2, gearbox: 'Automatic', fuel: 'Petrol', carry: 'Closed load space', length: 5, height: 2.1, wide: 2 },
-  { id: 'T004', key: 'lct', type: 'Truck', name: 'Box truck', year: 1995, rate: 110, seats: 3, gearbox: 'Manual', fuel: 'Diesel', carry: 'Box body, 3 tonnes', length: 6, height: 2.84, wide: 2.1 },
-  { id: 'M001', key: 'bike', type: 'Motorcycle', name: 'Street bike', year: 2014, rate: 50, seats: 2, gearbox: '6-speed manual', fuel: 'Petrol', carry: 'Rider and passenger', length: 2.08, height: 1.16, wide: 0.8 },
-  { id: 'M002', key: 'vespa', type: 'Motorcycle', name: 'Vespa 150', year: 1965, rate: 25, seats: 2, gearbox: '4-speed manual', fuel: 'Petrol', carry: 'Rider and passenger', length: 1.76, height: 1.17, wide: 0.7 },
+  { id: 'T001', key: 'fortuner', type: 'Truck', name: 'Toyota Fortuner', year: 2019, rate: 95, seats: 7, gearbox: 'Automatic', fuel: 'Petrol', carry: '4 large cases, back row folded', length: 4.8, height: 1.84, wide: 1.86 },
+  { id: 'T002', key: 'hilux', type: 'Truck', name: 'Toyota Hilux', year: 2019, rate: 70, seats: 5, gearbox: 'Automatic', fuel: 'Diesel', carry: 'Open bed', length: 5.33, height: 1.82, wide: 1.86 },
+  { id: 'T003', key: 'hiace', type: 'Truck', name: 'Toyota Hiace', year: 1989, rate: 75, seats: 7, gearbox: 'Automatic', fuel: 'Petrol', carry: 'Seven people', length: 4.62, height: 1.98, wide: 1.69 },
+  { id: 'T004', key: 'elf', type: 'Truck', name: 'Isuzu Elf', year: 2015, rate: 110, seats: 3, gearbox: 'Automatic', fuel: 'Diesel', carry: 'Open bed, 2 tonnes', length: 4.69, height: 2, wide: 1.7 },
+  { id: 'M001', key: 'triumph', type: 'Motorcycle', name: 'Triumph Street Triple', year: 2010, rate: 50, seats: 2, gearbox: '6-speed manual', fuel: 'Petrol', carry: 'Rider and passenger', length: 2.03, height: 1.25, wide: 0.74 },
+  { id: 'M002', key: 'promax', type: 'Motorcycle', name: 'Promax ADV scooter', year: 2026, rate: 25, seats: 2, gearbox: 'Automatic', fuel: 'Petrol', carry: 'Top box', length: 1.95, height: 1.2, wide: 0.76 },
 ];
 export const TYPES = { Car: 'Cars', Truck: 'Trucks and 4x4s', Motorcycle: 'Motorcycles' };
 
-// Vehicles added in the admin. They have no model, so they are shown by their own film, pictures or scan.
+// Vehicles added in the admin. They are shown by the pictures, film or scan their owner adds.
 let own = [];
 export const setOwn = (list) => { own = list; };
 export const all = () => [...FLEET, ...own];

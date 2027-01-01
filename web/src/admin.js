@@ -3,7 +3,7 @@ import { GEARBOX, FUEL, usual } from './fleet.js';
 import { tierOf, money } from './pricing.js';
 import { report } from './store.js';
 import { today, add, between, short, day } from './dates.js';
-import { helper, scanOf, filmOf, keep, forget, fitTo, call, post, jobs } from './scans.js';
+import { helper, scanOf, filmOf, shotsOf, keep, forget, fitTo, call, post, jobs } from './scans.js';
 import { createCapture } from './capture.js';
 
 export const PARTS = ['today', 'vehicles', 'add', 'film', 'customers', 'report'];
@@ -14,17 +14,17 @@ export function createAdmin({ $, h, say, store, calendar, thumb, reload, visit, 
   let part = 'today', film = null, me = helper ? null : { in: true }, work = [], timer = 0, waiting = null, shownJobs = '', shownSteps = '';
   const jobOf = (id) => work.find((j) => j.vehicle === id && !['done', 'failed'].includes(j.state)), lastOf = (id) => work.find((j) => j.vehicle === id);
 
-  const cap = createCapture({ $, h, say, done: async (id) => {
+  const cap = createCapture({ $, h, done: async (id) => {
     if (!helper) { await reload(id); say('Saved.'); return visit(id); }
     waiting = id; await watch(); render();
   } });
 
   // What a visitor finds when they open this vehicle.
   function seen(v) {
-    const f = filmOf(v.id), s = scanOf(v.id), j = jobOf(v.id);
-    if (j) return j.state === 'sending' ? 'Pictures are being sent' : f ? `Film from ${day(f.date)}. The 3D model is being made` : 'Pictures are being put in order';
-    if (s && f) return `3D model and film of the vehicle, ${spelled(s.date > f.date ? s.date : f.date)}`; if (s) return `3D model of the vehicle, ${spelled(s.date)}`; if (f) return `Film of the vehicle, ${spelled(f.date)}`;
-    return v.own ? 'No pictures yet' : 'Sample model, not filmed yet';
+    const f = filmOf(v.id), s = scanOf(v.id), j = jobOf(v.id), n = shotsOf(v.id).length, pics = `${n} ${n === 1 ? 'photograph' : 'photographs'}`;
+    if (j) return j.state === 'sending' ? 'Pictures are being sent' : f ? `Film from ${day(f.date)}. The 3D scan is being made` : 'Pictures are being put in order';
+    if (f) return `${s ? 'Film and 3D scan' : 'Film'}${n ? ` and ${pics}` : ''}, ${spelled(s && s.date > f.date ? s.date : f.date)}`; if (n) return `${pics}, ${spelled(shotsOf(v.id)[0].date)}`; if (s) return v.own || s.own ? `3D scan, ${spelled(s.date)}` : 'Sample photographs and a 3D scan';
+    return v.own ? 'No pictures yet' : 'Sample photographs';
   }
 
   /* ---------- today ---------- */
@@ -39,13 +39,13 @@ export function createAdmin({ $, h, say, store, calendar, thumb, reload, visit, 
 
   /* ---------- vehicles ---------- */
   function vehiclesPart() {
-    const all = store.vehicles(), n = all.filter((v) => filmOf(v.id) || scanOf(v.id)).length;
-    $('#a-count').textContent = `${all.length} vehicles. ${n || 'None'} ${n === 1 ? 'is' : 'are'} shown as filmed or scanned.`;
+    const all = store.vehicles(), n = all.filter((v) => filmOf(v.id) || shotsOf(v.id).length).length;
+    $('#a-count').textContent = `${all.length} vehicles. ${n || 'None'} ${n === 1 ? 'has' : 'have'} pictures of your own.`;
     $('#a-list').replaceChildren(...all.map((v) => h('li', {}, thumb(v, 112, 70),
       h('div', { class: 'a-name' }, h('b', {}, v.name), h('span', {}, seen(v))),
       h('label', { class: 'rate' }, '$', h('input', { type: 'number', min: '1', max: '5000', step: '1', value: String(v.rate), 'aria-label': `Day rate for ${v.name}`, onchange: (e) => { if (!store.setRate(v.id, e.target.value)) { e.target.value = v.rate; say('Enter a rate from 1 to 5,000.'); } } }), h('span', {}, 'a day')),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !v.off, 'aria-label': `${v.name} is on the road`, onchange: (e) => store.setOff(v.id, !e.target.checked) }), h('span', { 'aria-hidden': 'true' }, 'On the road')),
-      h('a', { class: 'btn small', href: `#admin/film/${v.id}`, 'aria-label': `Film or photograph the ${v.name}` }, 'Film or photograph'))));
+      h('a', { class: 'btn small', href: `#admin/film/${v.id}`, 'aria-label': `Pictures of the ${v.name}` }, 'Change the pictures'))));
   }
   const form = $('#a-form'); let measured = false;
   const options = (sel, list) => sel.replaceChildren(...list.map(([v, t]) => h('option', { value: v }, t)));
@@ -64,12 +64,12 @@ export function createAdmin({ $, h, say, store, calendar, thumb, reload, visit, 
   /* ---------- one vehicle: film it, or take the film away ---------- */
   let own = null; // a scan made elsewhere, while it is being placed
   function filmPart() {
-    const v = store.vehicle(film); if (!v) return go('vehicles'); const f = filmOf(v.id), s = scanOf(v.id), j = jobOf(v.id), l = lastOf(v.id), mine = f?.own || s?.own || (helper && (f || s) && !(s?.url || f.frames[0]).startsWith('assets/'));
+    const v = store.vehicle(film); if (!v) return go('vehicles'); const f = filmOf(v.id), s = scanOf(v.id), j = jobOf(v.id), l = lastOf(v.id), p = shotsOf(v.id), mine = f || p.length || s?.own || (helper && s && !s.url.startsWith('assets/'));
     $('#f-name').textContent = v.name; $('#f-seen').textContent = `Visitors see: ${seen(v).replace(/^./, (c) => (/^3D/.test(seen(v)) ? c : c.toLowerCase()))}.`;
-    $('#f-acts').replaceChildren(...[(f || s || !v.own) && btn('See it as a visitor', () => visit(v.id), ''), mine && !j && sure('Remove the film', 'Press again to remove it', async () => { await forget(v.id); await reload(v.id); say('The film is removed.'); }), v.own && !j && sure('Remove the vehicle', 'Press again to remove it', () => gone(v))].filter(Boolean));
+    $('#f-acts').replaceChildren(...[(f || s || p.length || !v.own) && btn('See it as a visitor', () => visit(v.id), ''), mine && !j && sure('Remove these pictures', 'Press again to remove them', async () => { await forget(v.id); cap.close(); await reload(v.id); say('The pictures are removed.'); }), v.own && !j && sure('Remove the vehicle', 'Press again to remove it', () => gone(v))].filter(Boolean));
     const line = $('#f-job'); line.hidden = !(j || (l?.state === 'failed'));
-    if (j) line.replaceChildren(h('b', {}, j.film ? 'The film is on the site.' : 'One moment.'), h('span', {}, j.film && j.state === 'waiting' ? ' The 3D model is waiting for another one to finish.' : ` ${j.step || (j.film ? 'The 3D model is being made' : 'The pictures are being put in order')}. You can leave this page.`));
-    else if (l?.state === 'failed') line.replaceChildren(h('b', {}, l.film ? 'The film is on the site. A 3D model could not be made from it.' : 'That did not work.'), h('span', {}, ` ${l.step}`));
+    if (j) line.replaceChildren(h('b', {}, j.film ? 'The pictures are on the site.' : 'One moment.'), h('span', {}, j.film && j.state === 'waiting' ? ' The 3D scan is waiting for another one to finish.' : ` ${j.step || (j.film ? 'The 3D scan is being made' : 'The pictures are being put in order')}. You can leave this page.`));
+    else if (l?.state === 'failed') line.replaceChildren(h('b', {}, l.film ? 'The film is on the site. A 3D scan could not be made from it.' : 'That did not work.'), h('span', {}, ` ${l.step}`));
     if (cap.busy) line.hidden = true; else if (j) cap.close(); else if (me?.in) cap.open(v); $('#f-more').hidden = !!j;
   }
   // Removing asks for a second press.
@@ -94,7 +94,7 @@ export function createAdmin({ $, h, say, store, calendar, thumb, reload, visit, 
       box.replaceChildren(c, h('p', {}, 'Point the phone\u2019s camera at this and open the link. The phone has to be on the same Wi-Fi. The link works for ten minutes. If Windows asks whether Python may accept connections, allow it for private networks.'));
     } catch (e) { box.replaceChildren(h('p', { class: 'cap-bad' }, e.message)); }
   });
-  $('#f-public').hidden = helper; if (helper) $('#a-kept').textContent = 'Vehicles and films are shared with everyone who opens this address. Customers, bookings and changed prices are samples kept in each browser.';
+  $('#f-public').hidden = helper; if (helper) $('#a-kept').textContent = 'Vehicles and pictures are shared with everyone who opens this address. Customers, bookings and changed prices are samples kept in each browser.';
 
   /* ---------- customers and report ---------- */
   function customersPart() { const B = store.state.bookings; $('#d-cus').replaceChildren(...store.state.customers.map((c) => h('tr', {}, h('th', { scope: 'row' }, c.name), h('td', {}, tierOf(c.points)), h('td', { class: 'num' }, c.points.toLocaleString('en-US')), h('td', { class: 'num' }, String(B.filter((b) => b.customer === c.id).length)), h('td', { class: 'act' }, c.id === store.state.me ? h('small', {}, 'Renting now') : btn('Rent as', () => store.setMe(c.id)))))); }
@@ -109,7 +109,7 @@ export function createAdmin({ $, h, say, store, calendar, thumb, reload, visit, 
   async function watch() {
     clearTimeout(timer); if (!helper || !me?.in) return; work = await jobs(); const now = JSON.stringify(work.map((j) => [j.job, j.state, j.film]));
     if (now !== shownJobs) { const first = !shownJobs; shownJobs = now; if (!first || waiting) { await shared(); await reload(waiting); } }
-    const w = waiting && lastOf(waiting); if (w && (w.film || w.state === 'failed')) { const id = waiting; waiting = null; if (w.film && filmOf(id)) { visit(id); say(w.state === 'failed' || !w.model ? 'The film is on the site.' : 'The film is on the site. A 3D model is being made and appears by itself.'); return again(); } }
+    const w = waiting && lastOf(waiting); if (w && (w.film || w.state === 'failed')) { const id = waiting; waiting = null; if (w.film && (filmOf(id) || shotsOf(id).length)) { visit(id); say(w.state === 'failed' || !w.model ? 'The pictures are on the site.' : 'The film is on the site. A 3D scan is being made and appears by itself.'); return again(); } }
     // Drawn again only when something changed, so nobody loses what they are typing.
     const steps = now + work.map((j) => j.step).join('|'); if (steps !== shownSteps) { shownSteps = steps; if (!off() && !document.activeElement?.matches('#a-list input, #a-form *')) render(); } again();
   }

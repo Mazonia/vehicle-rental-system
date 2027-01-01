@@ -1,6 +1,6 @@
 # The admin on your own computer
 
-The public page keeps everything in one browser. Run this folder on a computer in the shop and the vehicles and films added in the admin are shown to everyone who opens the page there. Where the 3D tools are installed, each film also becomes a 3D model that stands in the bay with the scratches it has that day.
+The public page keeps everything in one browser. Run this folder on a computer in the shop and the vehicles and pictures added in the admin are shown to everyone who opens the page there. Where the 3D tools are installed, a film also becomes a 3D scan of the vehicle with the scratches it has that day.
 
 ## Start
 
@@ -19,12 +19,13 @@ Keep the window open while you use the page. Press Enter in it to open the admin
 ## Put a vehicle on the page
 
 1. Under Vehicles, choose one or press "Add a vehicle".
-2. Press Record, Take pictures or Choose files.
-3. Add close-ups if you like, and press "Put it on the site".
+2. Add a picture of each side and of the inside. Up to 20 are kept for one vehicle.
+3. Record or upload a film as well if you want a walk round it or a 3D scan.
+4. Press "Put them on the site".
 
-The film is on the page within seconds. A 3D model takes about an hour and appears by itself.
+The pictures are on the page within seconds. Changing the pictures later leaves the film in its place. A 3D model takes about an hour and appears by itself.
 
-To film with a phone, press "Show the code" on the vehicle's page and point the phone's camera at it. The phone has to be on the same Wi-Fi. Windows may ask whether Python may accept connections; allow it for private networks only.
+To use a phone, press "Show the code" on the vehicle's page and point the phone's camera at it. The phone has to be on the same Wi-Fi. Windows may ask whether Python may accept connections; allow it for private networks only.
 
 ## 3D models
 
@@ -43,9 +44,8 @@ A model is made from a film or from 20 pictures or more; 60 to 200 give a better
 1. Park with about two metres of free ground on every side.
 2. Start at the front and walk once round the vehicle, slowly, for about a minute. Hold the phone sideways.
 3. Keep the whole vehicle and some ground in the picture. Even daylight works best. Hard sun, rain and a freshly washed car with strong reflections all make the scan worse.
-4. Take close-ups of the seats, the dashboard, the boot and any damage. These appear under Photographs with the date.
 
-For pictures, step to the side between them, so that each shows about half of what the last one showed.
+Pictures can take the place of a film. Step to the side between them, so that each shows about half of what the last one showed.
 
 Look for anything personal left on the seats first. Films, and models made through the page, show the number plate as it is. To blank it on a model, use `--hide` as described below.
 

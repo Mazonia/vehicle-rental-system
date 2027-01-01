@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { vehicleCost, quote, tierOf, pointsFor } from '../src/pricing.js';
 import { createStore, clean, seed, past, report } from '../src/store.js';
 import { today, add } from '../src/dates.js';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { FLEET } from '../src/fleet.js';
+import { PHOTOS } from '../src/photos.js';
 
 const box = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 
@@ -33,8 +36,8 @@ test('a vehicle that is late stays taken today', () => {
 });
 test('marks made while a vehicle is out are new on return', () => {
   const s = createStore(box()), t = today(), { booking } = s.book({ vehicle: 'M001', from: t, to: add(t, 2), extras: [] });
-  s.addMark('M001', { kind: 'Dent', p: [0, 1, 0], n: [0, 1, 0] }); s.handOver(booking.id);
-  s.addMark('M001', { kind: 'Scratch', p: [0, 1, 0.5], n: [0, 1, 0] });
+  s.addMark('M001', { kind: 'Dent', pic: 'left', x: 0.5, y: 0.4 }); s.handOver(booking.id);
+  s.addMark('M001', { kind: 'Scratch', pic: 'left', x: 0.5, y: 0.6 });
   const before = s.me().points, r = s.takeBack(booking.id); assert.equal(r.fresh, 1); assert.equal(s.me().points, before + 20);
   assert.equal(s.takeBack(booking.id), null);
 });
@@ -70,4 +73,17 @@ test('a vehicle added in the admin can be rented and survives a reload and a res
 test('a vehicle form with nonsense in it is refused', () => {
   const s = createStore(box()); for (const x of [{ name: 'x' }, { type: '__proto__' }, { rate: '' }, { rate: 1e9 }, { year: '19' }, { seats: 0 }, { length: 'NaN' }, { fuel: 'Coal' }]) assert.ok(s.addVehicle({ ...ROLLA, ...x }).error, JSON.stringify(x)); assert.equal(s.vehicles().length, 9);
   const raw = JSON.parse(JSON.stringify(seed())); raw.added = [{ ...ROLLA, id: 'C001' }, { ...ROLLA, id: 'T101' }, { ...ROLLA, id: '../x' }, 7, null]; assert.deepEqual(clean(raw).added, []);
+});
+test('a mark must point at a place on a picture', () => {
+  const x = seed(), ok = { kind: 'Dent', pic: 'left', x: 0.2, y: 0.9, since: today() };
+  x.marks.C001 = [ok, { ...ok, x: 1.2 }, { ...ok, y: NaN }, { ...ok, pic: '../x' }, { ...ok, pic: '<b>' }, { ...ok, pic: 7 }, { kind: 'Dent', p: [0, 1, 0], n: [0, 1, 0], since: today() }, { ...ok, extra: '<img>' }];
+  assert.deepEqual(clean(JSON.parse(JSON.stringify(x))).marks.C001, [ok, ok]);
+});
+test('every vehicle is shown from outside, by pictures that exist and are credited', () => {
+  const dir = new URL('../../assets/photos/', import.meta.url), credits = readFileSync(new URL('../../assets/CREDITS.md', import.meta.url), 'utf8'), used = new Set();
+  for (const v of FLEET) {
+    const s = PHOTOS[v.key]; assert.ok(s && s.by && s.lic, v.key); assert.ok(s.pics.some((p) => p.id === s.face)); assert.equal(new Set(s.pics.map((p) => p.id)).size, s.pics.length); assert.ok(s.pics.filter((p) => p.group === 'Outside').length > 1 && s.pics.length > 2, v.key);
+    for (const p of s.pics) { const n = `${v.key}-${p.id}`; assert.ok(['Outside', 'Inside', 'Close up'].includes(p.group) && /^https:\/\/commons\.wikimedia\.org\//.test(p.page), n); for (const t of ['', '-s', p.w > 1200 ? '-m' : '']) { assert.ok(existsSync(new URL(`${n}${t}.webp`, dir)), n + t); used.add(`${n}${t}.webp`); } assert.ok(credits.includes(`photos/${n}.webp`), `${n} is not in CREDITS.md`); }
+  }
+  assert.deepEqual(readdirSync(dir).filter((f) => !used.has(f)), []);
 });

@@ -15,11 +15,11 @@ import make
 
 ROOT = make.HERE.parent
 DATA = make.HERE / 'data'
-KINDS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.spz': 'application/octet-stream', '.json': 'application/json'}
+KINDS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.spz': 'application/octet-stream', '.json': 'application/json'}
 VEHICLE = re.compile(r'[CTM]\d{3}')
 MB = 1 << 20
 LIMIT = {'video': 1500 * MB, 'turn': 10 * MB, 'outside': 40 * MB, 'close': 40 * MB}
-FILES, CLOSE, TURN, LEAST, FOR_3D, TOTAL, WAITING, ADDED = 500, 12, 72, 8, 20, 2500 * MB, 4, 60
+FILES, CLOSE, TURN, LEAST, FOR_3D, TOTAL, WAITING, ADDED = 500, 20, 72, 8, 20, 2500 * MB, 4, 60
 LINK, SESSION = 600, 12 * 3600  # seconds a sign-in link and a sign-in last
 GEARBOX, FUEL = ('Manual', 'Automatic'), ('Petrol', 'Diesel', 'Hybrid', 'Electric')
 SHAPE = {'Car': (.39, .32), 'Truck': (.38, .42), 'Motorcycle': (.37, .54)}  # width and height against the length
@@ -121,7 +121,7 @@ class Desk:
             plan.append({'kind': kind, 'size': size, 'label': plain(f.get('label'), 60), 'here': False})
         if sum(f['size'] for f in plan) > TOTAL: raise ValueError('That is too much at once.')
         n = collections.Counter(f['kind'] for f in plan)
-        if n['video'] > 1 or (n['video'] and n['outside']) or (n['turn'] and not n['video']) or n['turn'] > TURN or n['close'] > CLOSE or not (n['video'] or n['outside'] >= LEAST): raise ValueError(f'Send one film or at least {LEAST} pictures, and up to {CLOSE} close-ups.')
+        if n['video'] > 1 or (n['video'] and n['outside']) or (n['turn'] and not n['video']) or n['turn'] > TURN or n['close'] > CLOSE or 0 < n['outside'] < LEAST: raise ValueError(f'Send up to {CLOSE} photographs, and one film or at least {LEAST} pictures taken step by step round the vehicle.')
         model = bool(n['video'] or n['outside'] >= FOR_3D) and ready()
         with self.lock:
             now = time.time()
@@ -170,17 +170,24 @@ class Desk:
             if f['kind'] == 'close': shots.append((im, f['label'] or 'Close-up'))
             else: to = walk / f'{i:04d}.jpg'; im.save(to, quality=95 if f['kind'] == 'outside' else 84); turn.append(to)
             raw.unlink()
-        if not turn: few = here / 'few'; few.mkdir(); make.frames(film, few, count=60, side=1280); turn = sorted(few.iterdir()); j['closed'] = closes(turn)
-        if len(turn) < LEAST: raise make.ScanError('The film is too short. Walk all the way round before you stop.')
-        turn = [turn[round(i * (len(turn) - 1) / (min(len(turn), TURN) - 1))] for i in range(min(len(turn), TURN))]; home, stamp = DATA / 'scans', secrets.token_hex(6); names, files = [], []
-        for n, f in enumerate(turn):
-            name = f'{v}-{stamp}-t{n:02d}.jpg'; files.append(name)
-            with Image.open(f) as im: im.thumbnail((1280, 1280), Image.LANCZOS); im.save(here / name, quality=82)
+        home, stamp, names, files = DATA / 'scans', secrets.token_hex(6), [], []
         for n, (im, label) in enumerate(shots): name = f'{v}-{stamp}-{n}.jpg'; files.append(name); im.save(here / name, quality=86); names.append({'file': f'api/scan/{name}', 'w': im.width, 'h': im.height, 't': label})
+        if film or turn:
+            if not turn: few = here / 'few'; few.mkdir(); make.frames(film, few, count=60, side=1280); turn = sorted(few.iterdir()); j['closed'] = closes(turn)
+            if len(turn) < LEAST: raise make.ScanError('The film is too short. Walk all the way round before you stop.')
+            turn = [turn[round(i * (len(turn) - 1) / (min(len(turn), TURN) - 1))] for i in range(min(len(turn), TURN))]
+            for n, f in enumerate(turn):
+                with Image.open(f) as im: im.thumbnail((1280, 1280), Image.LANCZOS); im.save(here / f'{v}-{stamp}-t{n:02d}.jpg', quality=82)
+        walked = [f'{v}-{stamp}-t{n:02d}.jpg' for n in range(len(turn))]; info = {'vehicle': v, 'date': date.today().isoformat(), 'closed': j['closed'], 'turn': [f'api/scan/{n}' for n in walked], 'shots': names}
         with self.lock:
-            self.remove(v)
-            for name in files: shutil.move(here / name, home / name)
-            j.update(source=film or walk, info={'vehicle': v, 'date': date.today().isoformat(), 'closed': j['closed'], 'turn': [f'api/scan/{n}' for n in files[:len(turn)]], 'shots': names}, stamp=stamp); self.save(f'scans/{v}.json', j['info'])
+            old = next((x for x in self.scans() if x.get('vehicle') == v), None) if not turn else None
+            if old and old.get('turn'):  # photographs alone leave the film and its 3D model in their place
+                for f in home.glob(f'{v}-*.jpg'):
+                    if f'api/scan/{f.name}' not in old['turn']: f.unlink(missing_ok=True)
+                info = {**old, 'shots': names, 'taken': info['date']}
+            else: self.remove(v)
+            for name in files + walked: shutil.move(here / name, home / name)
+            j.update(source=film or walk, info=info, stamp=stamp); self.save(f'scans/{v}.json', info)
         j['film'] = True
 
     def build(self, j, here):
